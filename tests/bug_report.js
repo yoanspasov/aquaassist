@@ -58,7 +58,7 @@ async function newPage(browser, { lang = 'bg', legacyKeys = false, offline = fal
     localStorage.setItem('aquaAssistantState_v2', JSON.stringify(st));
     localStorage.setItem('aquaAssistantHasData_v1', '1');
     localStorage.setItem('aquaAssistLang', l);
-    localStorage.setItem('aquaAssistSeenVersion', '3.6.104');
+    localStorage.setItem('aquaAssistSeenVersion', '3.6.105');
     localStorage.setItem('aquaAssistSyncCode', sync);
     localStorage.setItem('aquassist_volume_unit', volume);
     localStorage.setItem('aquaassist_temp_unit', temp);
@@ -87,7 +87,8 @@ async function submit(p) {
   await p.waitForTimeout(400);
 }
 
-const lastToast = (p) => p.evaluate(() => { const t = document.querySelectorAll('.aqua-toast'); return t.length ? t[t.length - 1].textContent.trim() : ''; });
+// Съобщението за формата е в #bugStatus (видимо вътре във формата); toast е резервен.
+const lastToast = (p) => p.evaluate(() => { const s = document.getElementById('bugStatus'); if (s && !s.classList.contains('hidden') && s.textContent) return s.textContent.trim(); const t = document.querySelectorAll('.aqua-toast'); return t.length ? t[t.length - 1].textContent.trim() : ''; });
 const sentCount = (p) => p.evaluate(() => window.__sent.length);
 const sentDoc = (p, i = 0) => p.evaluate((i) => window.__sent[i] ? JSON.parse(JSON.stringify(window.__sent[i])) : null, i);
 
@@ -123,7 +124,7 @@ const sentDoc = (p, i = 0) => p.evaluate((i) => window.__sent[i] ? JSON.parse(JS
     out.doc_valid = doc;
     const allowed = ['description', 'section', 'appVersion', 'lang', 'osFamily', 'browserFamily', 'createdAt'];
     check(JSON.stringify(Object.keys(doc).sort()) === JSON.stringify(allowed.slice().sort()), 'неочаквани полета в документа: ' + Object.keys(doc).join(','));
-    check(doc.appVersion === '3.6.104' && doc.lang === 'bg' && doc.section === 'Aquarium', 'грешна версия/език/раздел');
+    check(doc.appVersion === '3.6.105' && doc.lang === 'bg' && doc.section === 'Aquarium', 'грешна версия/език/раздел');
     check(doc.createdAt === '__SERVER_TS__', 'времето не е от сървъра');
     const json = JSON.stringify(doc);
     for (const bad of [SECRET_NAME, SECRET_SYNC, SECRET_NAME_INPUT, SECRET_EMAIL, 'syncCode', 'reporterName', 'reporterEmail', 'userAgent']) {
@@ -169,7 +170,7 @@ const sentDoc = (p, i = 0) => p.evaluate((i) => window.__sent[i] ? JSON.parse(JS
     await openAndFill(p, { text: 'Втори доклад веднага след първия' });
     await submit(p);
     out.toast_cooldown = await lastToast(p);
-    check((await sentCount(p)) === 1 && /минута/.test(out.toast_cooldown), 'вторият доклад не е спрян: ' + out.toast_cooldown);
+    check((await sentCount(p)) === 1 && /изчакай още \d+ сек/.test(out.toast_cooldown), 'вторият доклад не е спрян: ' + out.toast_cooldown);
     // Симулация на изтекли 60 секунди (променяме времето на последното изпращане в паметта)
     await p.evaluate(() => { bugLastSentAt = Date.now() - 61000; });
     await openAndFill(p, { text: 'Доклад след изтичане на минутата' });
@@ -298,7 +299,7 @@ const sentDoc = (p, i = 0) => p.evaluate((i) => window.__sent[i] ? JSON.parse(JS
     const p = await ctx.newPage();
     await p.route(/gstatic|googleapis|cdnjs|cloudflareinsights/, r => r.abort());
     await p.goto(BASE);
-    await p.evaluate((st) => { localStorage.clear(); localStorage.setItem('aquaAssistantState_v2', JSON.stringify(st)); localStorage.setItem('aquaAssistantHasData_v1', '1'); localStorage.setItem('aquaAssistLang', 'bg'); localStorage.setItem('aquaAssistSeenVersion', '3.6.104'); }, state);
+    await p.evaluate((st) => { localStorage.clear(); localStorage.setItem('aquaAssistantState_v2', JSON.stringify(st)); localStorage.setItem('aquaAssistantHasData_v1', '1'); localStorage.setItem('aquaAssistLang', 'bg'); localStorage.setItem('aquaAssistSeenVersion', '3.6.105'); }, state);
     await p.reload(); await p.waitForFunction(() => typeof switchTab === 'function'); await p.waitForTimeout(250);
     await p.evaluate(() => { fbReady = true; });
     await openAndFill(p, { section: 'More', text: 'Непознат браузър за проверка' });
@@ -306,6 +307,75 @@ const sentDoc = (p, i = 0) => p.evaluate((i) => window.__sent[i] ? JSON.parse(JS
     const doc = await sentDoc(p, 0);
     out.doc_unknown_ua = doc;
     check(doc && doc.osFamily === 'Other' && doc.browserFamily === 'Other', 'непознатото устройство не е „Other“: ' + JSON.stringify(doc && { o: doc.osFamily, b: doc.browserFamily }));
+    await ctx.close();
+  }
+
+  // ---------- 10. Видимост на съобщенията, таймаут при висящо изпращане, ръчно копиране ----------
+  // Потвърждава, че съобщението е видимо (не е покрито от формата) и че нищо не заседва.
+  const visibleStatus = (p) => p.evaluate(() => {
+    const s = document.getElementById('bugStatus');
+    if (!s || s.classList.contains('hidden') || !s.textContent) return { visible: false };
+    const r = s.getBoundingClientRect();
+    const top = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+    return { visible: !!(top && s.contains(top)), text: s.textContent.trim() };
+  });
+  function stubHang(mode) {
+    window.__sent = []; window.__clip = '';
+    window.firebase = { firestore: Object.assign(() => ({ collection: () => ({ add: (d) => {
+      if (mode === 'hang') return new Promise(() => {});
+      if (mode === 'reject') { const e = new Error('Missing or insufficient permissions.'); e.code = 'permission-denied'; return Promise.reject(e); }
+      window.__sent.push(d); return Promise.resolve({}); } }) }), { FieldValue: { serverTimestamp: () => 'TS' } }) };
+    try { Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText: async (t) => { if (window.__clipFail) throw new Error('denied'); window.__clip = t; } } }); } catch (e) {}
+  }
+  async function openHang(mode) {
+    const ctx = await browser.newContext({ serviceWorkers: 'block', viewport: { width: 412, height: 800 } });
+    await ctx.addInitScript(stubHang, mode);
+    const p = await ctx.newPage();
+    await p.route(/gstatic|googleapis|cdnjs|cloudflareinsights/, r => r.abort());
+    await p.goto(BASE);
+    await p.evaluate((st) => { localStorage.clear(); localStorage.setItem('aquaAssistantState_v2', JSON.stringify(st)); localStorage.setItem('aquaAssistantHasData_v1', '1'); localStorage.setItem('aquaAssistLang', 'bg'); localStorage.setItem('aquaAssistSeenVersion', '3.6.105'); }, state);
+    await p.reload(); await p.waitForFunction(() => typeof switchTab === 'function');
+    await p.waitForFunction(() => !document.getElementById('splashScreen'), null, { timeout: 20000 });
+    await p.evaluate(() => { fbReady = true; });
+    return { ctx, p };
+  }
+  {
+    // (а) Без раздел: съобщението е видимо във формата
+    const { ctx, p } = await openHang('ok');
+    await openAndFill(p, { section: '', text: 'Валиден текст за видимост' });
+    await submit(p);
+    const v = await visibleStatus(p);
+    out.visible_no_section = v;
+    check(v.visible && /избери раздел/.test(v.text), 'съобщението за раздел не е видимо във формата: ' + JSON.stringify(v));
+    await ctx.close();
+  }
+  {
+    // (б) Висящо изпращане: след таймаут минава към копиране и бутонът се отключва
+    const { ctx, p } = await openHang('hang');
+    await openAndFill(p, { section: 'More', text: 'Висящо изпращане за проверка' });
+    await p.click('#submitBugBtn');
+    await p.waitForTimeout(1000);
+    const during = await p.evaluate(() => ({ disabled: document.getElementById('submitBugBtn').disabled, status: document.getElementById('bugStatus').textContent }));
+    out.hang_during = during;
+    check(during.disabled === true && /Изпращане/.test(during.status), 'при изпращане бутонът/съобщението не са в състояние „изпраща“');
+    await p.waitForTimeout(15500);
+    const after = await p.evaluate(() => ({ disabled: document.getElementById('submitBugBtn').disabled, modalOpen: !document.getElementById('reportBugModal').classList.contains('hidden'), clip: window.__clip || '' }));
+    out.hang_after = after;
+    check(after.disabled === false, 'бутонът е заседнал след таймаута');
+    check(after.clip.includes('Висящо изпращане за проверка'), 'след таймаута докладът не е копиран');
+    await ctx.close();
+  }
+  {
+    // (в) Firestore отказва и клипбордът отказва: текстът се показва за ръчно копиране
+    const { ctx, p } = await openHang('reject');
+    await p.evaluate(() => { window.__clipFail = true; });
+    await openAndFill(p, { section: 'Home', text: 'Ръчно копиране за проверка' });
+    await submit(p);
+    const box = await p.evaluate(() => { const b = document.getElementById('bugCopyBox'); return { shown: !b.classList.contains('hidden'), value: b.value }; });
+    const v = await visibleStatus(p);
+    out.manual_copy = { box, status: v };
+    check(box.shown && box.value.includes('Ръчно копиране за проверка') && box.value.includes('Section: Home'), 'полето за ръчно копиране не показва доклада');
+    check(v.visible && /ръчно/.test(v.text), 'съобщението за ръчно копиране не е видимо');
     await ctx.close();
   }
 

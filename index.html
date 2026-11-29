@@ -1397,6 +1397,10 @@
                 </div>
                 <p class="text-[11px] text-slate-500" data-i18n>Изпраща се само текстът, разделът, версията на приложението, езикът и грубото описание на устройството. Без име, имейл и код за синхронизация.</p>
             </div>
+            <!-- Видимо съобщение вътре във формата за всеки изход (валидация, лимит, изпращане, грешка) -->
+            <p id="bugStatus" role="status" aria-live="polite" class="hidden mt-3 text-sm rounded-lg p-2 border"></p>
+            <!-- Ако копирането в клипборда не успее, докладът се показва тук за ръчно копиране -->
+            <textarea id="bugCopyBox" readonly rows="6" class="hidden mt-2 w-full bg-slate-900 border border-slate-700 rounded-lg p-2 text-[11px] text-slate-300 resize-none"></textarea>
             <button id="submitBugBtn" onclick="submitBugReport()" class="mt-4 w-full bg-cyan-700 hover:bg-cyan-600 text-white text-sm py-2 rounded-lg font-medium disabled:opacity-60"><i id="submitBugIcon" class="fa-solid fa-paper-plane mr-1.5"></i><span id="submitBugLabel" data-i18n>Изпрати доклада</span></button>
         </div>
     </div>
@@ -1776,11 +1780,16 @@
 
         let myFishList = [];
         const DAY_MS = 24 * 60 * 60 * 1000;
-        const APP_VERSION = "3.6.104";
+        const APP_VERSION = "3.6.105";
 
         // История на промените - най-новото най-отгоре. Показва се само откъслекът, който потребителят пропуска.
         // items = български текст, items_en = английски превод (показва се според избрания език).
         const CHANGELOG = [
+            { v: "3.6.105", items: [
+                "„Докладвай бъг“: всяко съобщение (липсващ раздел, кратко описание, изчакай още няколко секунди, изпращане, грешка) се вижда във формата. Ако изпращането се забави повече от 15 секунди, докладът се копира; ако и копирането не успее, текстът се показва за ръчно копиране"
+            ], items_en: [
+                "\"Report a bug\": every message (missing section, short description, wait a few more seconds, sending, error) is shown inside the form. If sending takes more than 15 seconds, the report is copied; if copying also fails, the text is shown for manual copying"
+            ] },
             { v: "3.6.104", items: [
                 "„Докладвай бъг“: при непознат браузър или операционна система устройството се изпраща като „Other“, а не на български"
             ], items_en: [
@@ -5207,6 +5216,8 @@ function renderWaterChangeLog() {
             "Описанието е твърде дълго (най-много 1000 знака).": "The description is too long (1000 characters at most).",
             "Моля, избери раздел.": "Please choose a section.",
             "Моля, изчакай една минута преди да пратиш нов доклад.": "Please wait one minute before sending another report.",
+            "Моля, изчакай още {n} сек. преди нов доклад.": "Please wait {n} more seconds before sending another report.",
+            "Няма връзка с облака и копирането не успя. Избери текста по-долу и го копирай ръчно.": "No connection to the cloud and copying failed. Select the text below and copy it by hand.",
             "Раздел": "Section",
             "Език": "Language",
             "Устройство": "Device",
@@ -5766,6 +5777,7 @@ function renderWaterChangeLog() {
             }
             // Докладвай бъг: прегледът („Ще се изпрати“) се прерисува на новия език
             if (typeof updateBugPreview === 'function') updateBugPreview();
+            if (typeof renderBugStatus === 'function') renderBugStatus();
             if (typeof renderEquipment === 'function') renderEquipment();
             if (typeof renderOtherEquipment === 'function') renderOtherEquipment();
             if (typeof renderMiniStatus === 'function') renderMiniStatus();
@@ -6521,6 +6533,9 @@ function renderWaterChangeLog() {
             if (btn) btn.disabled = false;
             if (icon) icon.className = 'fa-solid fa-paper-plane mr-1.5';
             if (label) label.textContent = tr('Изпрати доклада');
+            setBugStatus('', 'warn');
+            const box = document.getElementById('bugCopyBox');
+            if (box) { box.value = ''; box.classList.add('hidden'); }
             updateBugPreview();
             document.getElementById('reportBugModal').classList.remove('hidden');
         }
@@ -6529,36 +6544,63 @@ function renderWaterChangeLog() {
             document.getElementById('reportBugModal').classList.add('hidden');
         }
 
+        // Съобщение вътре във формата: винаги видимо (за разлика от toast, който може да е под формата).
+        // Текстът минава през tr(), за да следва избрания език; {n} се заменя със стойност (секунди).
+        let bugStatusKey = '', bugStatusKind = 'warn', bugStatusArg = '';
+        function renderBugStatus() {
+            const el = document.getElementById('bugStatus');
+            if (!el) return;
+            if (!bugStatusKey) { el.classList.add('hidden'); el.textContent = ''; return; }
+            el.textContent = tr(bugStatusKey).replace('{n}', bugStatusArg);
+            const tone = bugStatusKind === 'ok' ? 'text-emerald-300 bg-emerald-500/15 border-emerald-700'
+                : bugStatusKind === 'busy' ? 'text-cyan-300 bg-slate-900 border-cyan-700'
+                : 'text-amber-300 bg-amber-500/15 border-amber-700';
+            el.className = 'mt-3 text-sm rounded-lg p-2 border ' + tone;
+        }
+        function setBugStatus(key, kind, arg) {
+            bugStatusKey = key || '';
+            bugStatusKind = kind || 'warn';
+            bugStatusArg = arg == null ? '' : String(arg);
+            renderBugStatus();
+        }
+
+        // Изпращането не може да виси безкрайно (напр. при нестабилна връзка): след 15 с се минава към резервния път.
+        const BUG_SEND_TIMEOUT_MS = 15000;
+        function withBugTimeout(promise, ms) {
+            let timer;
+            const guard = new Promise((_, reject) => { timer = setTimeout(() => reject(new Error('timeout')), ms); });
+            return Promise.race([promise, guard]).finally(() => clearTimeout(timer));
+        }
+
         async function submitBugReport() {
             const description = document.getElementById('bugDescription').value.trim();
             const fields = bugBuildFields();
-            if (!fields.section) {
-                showToast(tr('Моля, избери раздел.'), 'warn');
-                return;
-            }
-            if (description.length < BUG_MIN_LEN) {
-                showToast(tr('Описанието трябва да е поне 10 знака.'), 'warn');
-                return;
-            }
-            if (description.length > BUG_MAX_LEN) {
-                showToast(tr('Описанието е твърде дълго (най-много 1000 знака).'), 'warn');
-                return;
-            }
+            if (!fields.section) { setBugStatus('Моля, избери раздел.', 'warn'); return; }
+            if (description.length < BUG_MIN_LEN) { setBugStatus('Описанието трябва да е поне 10 знака.', 'warn'); return; }
+            if (description.length > BUG_MAX_LEN) { setBugStatus('Описанието е твърде дълго (най-много 1000 знака).', 'warn'); return; }
             const now = Date.now();
             if (bugLastSentAt && now - bugLastSentAt < BUG_COOLDOWN_MS) {
-                showToast(tr('Моля, изчакай една минута преди да пратиш нов доклад.'), 'warn');
+                const left = Math.ceil((BUG_COOLDOWN_MS - (now - bugLastSentAt)) / 1000);
+                setBugStatus('Моля, изчакай още {n} сек. преди нов доклад.', 'warn', left);
                 return;
             }
-            bugLastSentAt = now;
 
             const btn = document.getElementById('submitBugBtn');
             const icon = document.getElementById('submitBugIcon');
             const label = document.getElementById('submitBugLabel');
+            const resetBtn = () => {
+                if (btn) btn.disabled = false;
+                if (icon) icon.className = 'fa-solid fa-paper-plane mr-1.5';
+                if (label) label.textContent = tr('Изпрати доклада');
+            };
             if (btn) btn.disabled = true;
             if (icon) icon.className = 'fa-solid fa-spinner fa-spin mr-1.5';
             if (label) label.textContent = tr('Изпращане...');
+            setBugStatus('Изпращане...', 'busy');
+            const oldBox = document.getElementById('bugCopyBox');
+            if (oldBox) oldBox.classList.add('hidden');
 
-            // Текстов вариант на доклада (резервно копиране без интернет). Съдържа само полетата
+            // Текстов вариант на доклада (резервно копиране). Съдържа само полетата
             // от bugBuildFields() и описанието — без име, имейл и код за синхронизация.
             const reportText = [
                 'AquaAssist — Bug report',
@@ -6567,24 +6609,24 @@ function renderWaterChangeLog() {
                 description
             ].join('\n');
 
-            const resetBtn = () => {
-                if (btn) btn.disabled = false;
-                if (icon) icon.className = 'fa-solid fa-paper-plane mr-1.5';
-                if (label) label.textContent = tr('Изпрати доклада');
+            // Успех: докладът е в облака. Формата се затваря, съобщението е видимо след това.
+            const finishSent = () => {
+                bugLastSentAt = Date.now();
+                showToast('Докладът е изпратен — благодарим! Ще го разгледаме възможно най-скоро.');
+                setBugStatus('', 'ok');
+                resetBtn();
+                closeReportBugModal();
             };
 
-            // Основен път: директно изпращане в облака (Firestore), за да стигне
-            // при нас веднага — не разчита на пощенски клиент на устройството.
+            // Основен път: изпращане в Firestore (с таймаут).
             if (fbReady && typeof firebase !== 'undefined' && navigator.onLine !== false) {
                 try {
-                    await firebase.firestore().collection('bugReports').add({
+                    await withBugTimeout(firebase.firestore().collection('bugReports').add({
                         ...fields,
                         description: description,
                         createdAt: firebase.firestore.FieldValue.serverTimestamp()
-                    });
-                    showToast(tr('Докладът е изпратен — благодарим! Ще го разгледаме възможно най-скоро.'));
-                    resetBtn();
-                    closeReportBugModal();
+                    }), BUG_SEND_TIMEOUT_MS);
+                    finishSent();
                     return;
                 } catch (e) {
                     console.error('submitBugReport Firestore грешка:', e);
@@ -6592,16 +6634,23 @@ function renderWaterChangeLog() {
                 }
             }
 
-            // Резервен път — без интернет/Firebase: копира доклада, за да не се загуби.
-            const finishFallback = () => {
-                showToast(tr('Няма връзка с облака — докладът е копиран вместо това. Постави го в имейл до нас.'), 'warn');
+            // Резервен път — без връзка/Firebase: копира доклада, за да не се загуби.
+            let copied = false;
+            if (navigator.clipboard && navigator.clipboard.writeText) {
+                try { await navigator.clipboard.writeText(reportText); copied = true; } catch (e) { copied = false; }
+            }
+            if (copied) {
+                bugLastSentAt = Date.now();
+                showToast('Няма връзка с облака — докладът е копиран вместо това. Постави го в имейл до нас.', 'warn');
+                setBugStatus('', 'warn');
                 resetBtn();
                 closeReportBugModal();
-            };
-            if (navigator.clipboard && navigator.clipboard.writeText) {
-                navigator.clipboard.writeText(reportText).then(finishFallback, finishFallback);
             } else {
-                finishFallback();
+                // Копирането не успя: докладът се показва в полето за ръчно копиране.
+                const box = document.getElementById('bugCopyBox');
+                if (box) { box.value = reportText; box.classList.remove('hidden'); box.focus(); box.select(); }
+                setBugStatus('Няма връзка с облака и копирането не успя. Избери текста по-долу и го копирай ръчно.', 'warn');
+                resetBtn();
             }
         }
 
