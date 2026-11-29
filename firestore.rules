@@ -59,7 +59,7 @@ service cloud.firestore {
         && request.resource.data.description.size() >= 10
         && request.resource.data.description.size() <= 1000
         // Раздел: само от списъка на падащото меню
-        && request.resource.data.section in ['Начало', 'Аквариум', 'История', 'Добави', 'Обитатели', 'Наръчник', 'Още', 'Друго']
+        && request.resource.data.section in ['Home', 'Aquarium', 'History', 'Add', 'Inhabitants', 'Guide', 'More', 'Other']
         // Версия, език, устройство — кратки текстове
         && request.resource.data.appVersion is string
         && request.resource.data.appVersion.size() <= 20

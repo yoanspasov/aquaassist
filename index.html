@@ -1369,14 +1369,14 @@
                     <label for="bugTabSelect" class="block text-xs text-slate-400 mb-1" data-i18n>В кой раздел е проблемът?</label>
                     <select id="bugTabSelect" class="w-full bg-slate-700 border border-slate-600 rounded-lg p-2.5 text-sm focus:outline-none focus:border-cyan-400">
                         <option value="" data-i18n>— Избери —</option>
-                        <option value="Начало" data-i18n>Начало</option>
-                        <option value="Аквариум" data-i18n>Аквариум</option>
-                        <option value="История" data-i18n>История</option>
-                        <option value="Добави" data-i18n>Добави</option>
-                        <option value="Обитатели" data-i18n>Обитатели</option>
-                        <option value="Наръчник" data-i18n>Наръчник</option>
-                        <option value="Още" data-i18n>Още</option>
-                        <option value="Друго" data-i18n>Друго / не съм сигурен</option>
+                        <option value="Home" data-i18n>Начало</option>
+                        <option value="Aquarium" data-i18n>Аквариум</option>
+                        <option value="History" data-i18n>История</option>
+                        <option value="Add" data-i18n>Добави</option>
+                        <option value="Inhabitants" data-i18n>Обитатели</option>
+                        <option value="Guide" data-i18n>Наръчник</option>
+                        <option value="More" data-i18n>Още</option>
+                        <option value="Other" data-i18n>Друго / не съм сигурен</option>
                     </select>
                 </div>
                 <div>
@@ -1776,11 +1776,16 @@
 
         let myFishList = [];
         const DAY_MS = 24 * 60 * 60 * 1000;
-        const APP_VERSION = "3.6.102";
+        const APP_VERSION = "3.6.103";
 
         // История на промените - най-новото най-отгоре. Показва се само откъслекът, който потребителят пропуска.
         // items = български текст, items_en = английски превод (показва се според избрания език).
         const CHANGELOG = [
+            { v: "3.6.103", items: [
+                "„Докладвай бъг“: в прегледа етикетите и стойностите са на избрания език (Литри (л) / Галони (gal), °C / °F), а изпратеният текст е винаги на английски с фиксирани стойности (L / gal, C / F). Разделите се изпращат като фиксирани английски имена"
+            ], items_en: [
+                "\"Report a bug\": the preview uses the selected app language (Liters (L) / Gallons (gal), °C / °F), while the sent text is always in English with fixed values (L / gal, C / F). Sections are sent as fixed English names"
+            ] },
             { v: "3.6.102", items: [
                 "„Докладвай бъг“ е напълно анонимен: без име и имейл. Изпраща се текстът, разделът, версията, езикът и грубо описание на устройството. Описанието е от 10 до 1000 знака и може да се прати най-много един доклад на минута. По желание можеш да приложиш диагностична информация (технически данни, без съдържание на аквариумите)"
             ], items_en: [
@@ -5202,6 +5207,8 @@ function renderWaterChangeLog() {
             "Устройство": "Device",
             "Брой аквариуми": "Number of aquariums",
             "Последна грешка в кода": "Last code error",
+            "Литри (л)": "Liters (L)",
+            "Галони (gal)": "Gallons (gal)",
             "няма": "none",
             "(не е избран)": "(not chosen)",
             "Версия": "Version",
@@ -6450,19 +6457,40 @@ function renderWaterChangeLog() {
             return f;
         }
 
-        // Редове за показване (преглед и резервно копие). Етикетите са през tr().
-        function bugFieldLines(f) {
+        // Преглед за потребителя: етикетите и стойностите са на избрания език на приложението.
+        // Съответствие с изпращания текст: „Литри (л)“ / „Liters (L)“ се изпраща като L, „Галони (gal)“ като gal.
+        function bugPreviewLines(f) {
+            const sel = document.getElementById('bugTabSelect');
+            const secLabel = (sel && sel.value && sel.selectedOptions[0]) ? sel.selectedOptions[0].textContent : tr('(не е избран)');
             const lines = [
-                `${tr('Раздел')}: ${f.section || tr('(не е избран)')}`,
+                `${tr('Раздел')}: ${secLabel}`,
                 `${tr('Версия')}: ${f.appVersion}`,
                 `${tr('Език')}: ${f.lang}`,
                 `${tr('Устройство')}: ${f.osFamily}, ${f.browserFamily}`
             ];
             if ('tempUnit' in f) {
                 lines.push(`${tr('Температура')}: °${f.tempUnit}`);
-                lines.push(`${tr('Обем')}: ${f.volumeUnit === 'gal' ? 'gal' : 'л'}`);
+                lines.push(`${tr('Обем')}: ${f.volumeUnit === 'gal' ? tr('Галони (gal)') : tr('Литри (л)')}`);
                 lines.push(`${tr('Брой аквариуми')}: ${f.tankCount}`);
                 lines.push(`${tr('Последна грешка в кода')}: ${f.lastError || tr('няма')}`);
+            }
+            return lines;
+        }
+
+        // Изпратеният доклад (и резервното копие): винаги на английски, фиксирани стойности,
+        // независимо от езика на потребителя. Стойностите са същите като в полетата за Firestore.
+        function bugReportLines(f) {
+            const lines = [
+                `Section: ${f.section || '-'}`,
+                `Version: ${f.appVersion}`,
+                `Language: ${f.lang}`,
+                `Device: ${f.osFamily}, ${f.browserFamily}`
+            ];
+            if ('tempUnit' in f) {
+                lines.push(`Temperature unit: ${f.tempUnit}`);
+                lines.push(`Volume unit: ${f.volumeUnit}`);
+                lines.push(`Aquariums: ${f.tankCount}`);
+                lines.push(`Last code error: ${f.lastError || 'none'}`);
             }
             return lines;
         }
@@ -6472,7 +6500,7 @@ function renderWaterChangeLog() {
             const counter = document.getElementById('bugCounter');
             if (counter && ta) counter.textContent = `${ta.value.length}/${BUG_MAX_LEN}`;
             const pre = document.getElementById('bugPreview');
-            if (pre) pre.textContent = bugFieldLines(bugBuildFields()).join('\n');
+            if (pre) pre.textContent = bugPreviewLines(bugBuildFields()).join('\n');
         }
 
         function openReportBugModal() {
@@ -6528,8 +6556,8 @@ function renderWaterChangeLog() {
             // Текстов вариант на доклада (резервно копиране без интернет). Съдържа само полетата
             // от bugBuildFields() и описанието — без име, имейл и код за синхронизация.
             const reportText = [
-                `AquaAssist — ${tr('Докладвай бъг')}`,
-                ...bugFieldLines(fields),
+                'AquaAssist — Bug report',
+                ...bugReportLines(fields),
                 '',
                 description
             ].join('\n');

@@ -46,22 +46,24 @@ const stubInit = () => {
   } catch (e) {}
 };
 
-async function newPage(browser, { lang = 'bg', legacyKeys = false, offline = false, withFirebase = true, diag = false } = {}) {
+async function newPage(browser, { lang = 'bg', legacyKeys = false, offline = false, withFirebase = true, volume = 'L', temp = 'C' } = {}) {
   const ctx = await browser.newContext({ serviceWorkers: 'block', viewport: { width: 412, height: 800 } });
   await ctx.addInitScript(stubInit);
   const p = await ctx.newPage();
   const errs = []; p.on('pageerror', e => errs.push(String(e.message || e).slice(0, 160)));
   await p.route(/gstatic|googleapis|cdnjs|cloudflareinsights/, r => r.abort());
   await p.goto(BASE);
-  await p.evaluate(([st, l, legacy, sync]) => {
+  await p.evaluate(([st, l, legacy, sync, volume, temp]) => {
     localStorage.clear();
     localStorage.setItem('aquaAssistantState_v2', JSON.stringify(st));
     localStorage.setItem('aquaAssistantHasData_v1', '1');
     localStorage.setItem('aquaAssistLang', l);
-    localStorage.setItem('aquaAssistSeenVersion', '3.6.102');
+    localStorage.setItem('aquaAssistSeenVersion', '3.6.103');
     localStorage.setItem('aquaAssistSyncCode', sync);
+    localStorage.setItem('aquassist_volume_unit', volume);
+    localStorage.setItem('aquaassist_temp_unit', temp);
     if (legacy) { localStorage.setItem('aquaAssistReporterName', 'Иван'); localStorage.setItem('aquaAssistReporterEmail', 'ivan@x.bg'); }
-  }, [state, lang, legacyKeys, SECRET_SYNC]);
+  }, [state, lang, legacyKeys, SECRET_SYNC, volume, temp]);
   await p.reload();
   await p.waitForFunction(() => typeof switchTab === 'function');
   await p.waitForTimeout(250);
@@ -72,7 +74,7 @@ async function newPage(browser, { lang = 'bg', legacyKeys = false, offline = fal
   return { ctx, p, errs };
 }
 
-async function openAndFill(p, { section = 'Аквариум', text = 'Рибките не ядат от три дни.', diag = false } = {}) {
+async function openAndFill(p, { section = 'Aquarium', text = 'Рибките не ядат от три дни.', diag = false } = {}) {
   await p.evaluate(() => openReportBugModal());
   if (section) await p.selectOption('#bugTabSelect', section);
   await p.fill('#bugDescription', text);
@@ -114,14 +116,14 @@ const sentDoc = (p, i = 0) => p.evaluate((i) => window.__sent[i] ? JSON.parse(JS
     check(!fields.nameInput && !fields.emailInput && !fields.replyCheckbox, 'формата още има име/имейл/отметка за отговор');
     check(fields.section && fields.desc && fields.diagCheckbox, 'липсва раздел, описание или неотметната диагностика');
 
-    await openAndFill(p, { section: 'Аквариум', text: 'Рибките не ядат от три дни.' });
+    await openAndFill(p, { section: 'Aquarium', text: 'Рибките не ядат от три дни.' });
     await submit(p);
     check((await sentCount(p)) === 1, 'валидният доклад не е изпратен');
     const doc = await sentDoc(p, 0);
     out.doc_valid = doc;
     const allowed = ['description', 'section', 'appVersion', 'lang', 'osFamily', 'browserFamily', 'createdAt'];
     check(JSON.stringify(Object.keys(doc).sort()) === JSON.stringify(allowed.slice().sort()), 'неочаквани полета в документа: ' + Object.keys(doc).join(','));
-    check(doc.appVersion === '3.6.102' && doc.lang === 'bg' && doc.section === 'Аквариум', 'грешна версия/език/раздел');
+    check(doc.appVersion === '3.6.103' && doc.lang === 'bg' && doc.section === 'Aquarium', 'грешна версия/език/раздел');
     check(doc.createdAt === '__SERVER_TS__', 'времето не е от сървъра');
     const json = JSON.stringify(doc);
     for (const bad of [SECRET_NAME, SECRET_SYNC, SECRET_NAME_INPUT, SECRET_EMAIL, 'syncCode', 'reporterName', 'reporterEmail', 'userAgent']) {
@@ -205,7 +207,7 @@ const sentDoc = (p, i = 0) => p.evaluate((i) => window.__sent[i] ? JSON.parse(JS
     const clip = await p.evaluate(() => window.__clip || '');
     out.clip_offline = clip;
     check(clip.length > 0, 'резервното копиране не е направено');
-    check(clip.includes('Доклад без интернет за проверка') && clip.includes('Аквариум'), 'копието няма описание/раздел');
+    check(clip.includes('Доклад без интернет за проверка') && clip.includes('Section: Aquarium'), 'копието няма описание/раздел');
     for (const bad of [SECRET_NAME, SECRET_SYNC, SECRET_NAME_INPUT, SECRET_EMAIL, 'Иван', 'От:', 'Имейл:', 'syncCode']) {
       check(!clip.includes(bad), 'копието съдържа: ' + bad);
     }
@@ -224,12 +226,12 @@ const sentDoc = (p, i = 0) => p.evaluate((i) => window.__sent[i] ? JSON.parse(JS
     }));
     out.en_labels = labels;
     check(labels.hint && labels.diag && labels.preview, 'английските текстове липсват: ' + JSON.stringify(labels));
-    await p.selectOption('#bugTabSelect', 'Аквариум');
+    await p.selectOption('#bugTabSelect', 'Aquarium');
     await p.fill('#bugDescription', 'Fish are not eating for three days.');
     await submit(p);
     const doc = await sentDoc(p, 0);
     out.doc_en = doc;
-    check(doc && doc.lang === 'en' && doc.section === 'Аквариум', 'английският доклад е с грешен език/раздел');
+    check(doc && doc.lang === 'en' && doc.section === 'Aquarium', 'английският доклад е с грешен език/раздел');
     await ctx.close();
   }
 
@@ -242,6 +244,50 @@ const sentDoc = (p, i = 0) => p.evaluate((i) => window.__sent[i] ? JSON.parse(JS
     const after = await p.evaluate(() => document.getElementById('bugPreview').textContent);
     out.preview_before = before; out.preview_after = after;
     check(!/Температура|Брой аквариуми/.test(before) && /Брой аквариуми: 1/.test(after), 'прегледът не се обновява при отметката');
+    await ctx.close();
+  }
+
+  // ---------- 8. Единици и език: преглед на потребителя и фиксиран изпратен текст ----------
+  const cyr = (s) => /[А-Яа-я]/.test(s);
+  {
+    // EN, литри, °C — преглед на английски; изпратеният документ и копието са с L / C
+    const { ctx, p } = await newPage(browser, { lang: 'en', volume: 'L', temp: 'C' });
+    await openAndFill(p, { section: 'Aquarium', text: 'Diagnostic check on English', diag: true });
+    const preview = await p.evaluate(() => document.getElementById('bugPreview').textContent);
+    out.preview_en_L = preview;
+    check(preview.includes('Volume: Liters (L)') && preview.includes('Temperature: °C'), 'EN преглед: липсват Liters (L) или °C');
+    check(!cyr(preview), 'EN преглед съдържа български текст: ' + preview);
+    await submit(p);
+    const doc = await sentDoc(p, 0);
+    check(doc && doc.volumeUnit === 'L' && doc.tempUnit === 'C' && doc.lang === 'en', 'EN документ: грешни единици/език');
+    await ctx.close();
+  }
+  {
+    // EN, галони, °F — преглед и документ
+    const { ctx, p } = await newPage(browser, { lang: 'en', volume: 'gal', temp: 'F' });
+    await openAndFill(p, { section: 'Other', text: 'Gallons and Fahrenheit check', diag: true });
+    const preview = await p.evaluate(() => document.getElementById('bugPreview').textContent);
+    out.preview_en_gal = preview;
+    check(preview.includes('Volume: Gallons (gal)') && preview.includes('Temperature: °F'), 'EN gal преглед: грешен ред');
+    check(!cyr(preview), 'EN gal преглед съдържа български текст');
+    await submit(p);
+    const doc = await sentDoc(p, 0);
+    check(doc && doc.volumeUnit === 'gal' && doc.tempUnit === 'F', 'документ gal/F: грешни стойности');
+    await ctx.close();
+  }
+  {
+    // BG, литри — преглед на български; изпратеният текст (копие без интернет) е на английски
+    const { ctx, p } = await newPage(browser, { lang: 'bg', volume: 'L', temp: 'C', offline: true });
+    await openAndFill(p, { section: 'History', text: 'Проверка на българския преглед', diag: true });
+    const preview = await p.evaluate(() => document.getElementById('bugPreview').textContent);
+    out.preview_bg = preview;
+    check(preview.includes('Обем: Литри (л)') && preview.includes('Температура: °C'), 'BG преглед: грешен ред');
+    await submit(p);
+    const clip = await p.evaluate(() => window.__clip || '');
+    out.clip_bg_ui = clip;
+    const head = clip.split('\n\n')[0];
+    check(!cyr(head), 'изпратеният текст (етикетите) съдържа български: ' + head);
+    check(head.includes('Section: History') && head.includes('Volume unit: L') && head.includes('Temperature unit: C'), 'копието: грешни фиксирани стойности');
     await ctx.close();
   }
 
