@@ -64,10 +64,8 @@ service cloud.firestore {
         && request.resource.data.appVersion is string
         && request.resource.data.appVersion.size() <= 20
         && request.resource.data.lang in ['bg', 'en']
-        && request.resource.data.osFamily is string
-        && request.resource.data.osFamily.size() <= 20
-        && request.resource.data.browserFamily is string
-        && request.resource.data.browserFamily.size() <= 20
+        && request.resource.data.osFamily in ['Android', 'iOS', 'Windows', 'macOS', 'ChromeOS', 'Linux', 'Other']
+        && request.resource.data.browserFamily in ['Edge', 'Samsung Internet', 'Opera', 'Firefox', 'Chrome', 'Safari', 'Other']
         // Времето се задава от сървъра (не от клиента)
         && request.resource.data.createdAt == request.time
         // Диагностика (по желание): само ако има такива полета, с ограничения
