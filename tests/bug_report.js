@@ -58,7 +58,7 @@ async function newPage(browser, { lang = 'bg', legacyKeys = false, offline = fal
     localStorage.setItem('aquaAssistantState_v2', JSON.stringify(st));
     localStorage.setItem('aquaAssistantHasData_v1', '1');
     localStorage.setItem('aquaAssistLang', l);
-    localStorage.setItem('aquaAssistSeenVersion', '3.6.103');
+    localStorage.setItem('aquaAssistSeenVersion', '3.6.104');
     localStorage.setItem('aquaAssistSyncCode', sync);
     localStorage.setItem('aquassist_volume_unit', volume);
     localStorage.setItem('aquaassist_temp_unit', temp);
@@ -123,7 +123,7 @@ const sentDoc = (p, i = 0) => p.evaluate((i) => window.__sent[i] ? JSON.parse(JS
     out.doc_valid = doc;
     const allowed = ['description', 'section', 'appVersion', 'lang', 'osFamily', 'browserFamily', 'createdAt'];
     check(JSON.stringify(Object.keys(doc).sort()) === JSON.stringify(allowed.slice().sort()), 'неочаквани полета в документа: ' + Object.keys(doc).join(','));
-    check(doc.appVersion === '3.6.103' && doc.lang === 'bg' && doc.section === 'Aquarium', 'грешна версия/език/раздел');
+    check(doc.appVersion === '3.6.104' && doc.lang === 'bg' && doc.section === 'Aquarium', 'грешна версия/език/раздел');
     check(doc.createdAt === '__SERVER_TS__', 'времето не е от сървъра');
     const json = JSON.stringify(doc);
     for (const bad of [SECRET_NAME, SECRET_SYNC, SECRET_NAME_INPUT, SECRET_EMAIL, 'syncCode', 'reporterName', 'reporterEmail', 'userAgent']) {
@@ -288,6 +288,24 @@ const sentDoc = (p, i = 0) => p.evaluate((i) => window.__sent[i] ? JSON.parse(JS
     const head = clip.split('\n\n')[0];
     check(!cyr(head), 'изпратеният текст (етикетите) съдържа български: ' + head);
     check(head.includes('Section: History') && head.includes('Volume unit: L') && head.includes('Temperature unit: C'), 'копието: грешни фиксирани стойности');
+    await ctx.close();
+  }
+
+  // ---------- 9. Непознат браузър и ОС: изпраща се „Other“ (не български текст) ----------
+  {
+    const ctx = await browser.newContext({ serviceWorkers: 'block', viewport: { width: 412, height: 800 }, userAgent: 'Mozilla/5.0 (Hurd) TestAgent/1.0' });
+    await ctx.addInitScript(stubInit);
+    const p = await ctx.newPage();
+    await p.route(/gstatic|googleapis|cdnjs|cloudflareinsights/, r => r.abort());
+    await p.goto(BASE);
+    await p.evaluate((st) => { localStorage.clear(); localStorage.setItem('aquaAssistantState_v2', JSON.stringify(st)); localStorage.setItem('aquaAssistantHasData_v1', '1'); localStorage.setItem('aquaAssistLang', 'bg'); localStorage.setItem('aquaAssistSeenVersion', '3.6.104'); }, state);
+    await p.reload(); await p.waitForFunction(() => typeof switchTab === 'function'); await p.waitForTimeout(250);
+    await p.evaluate(() => { fbReady = true; });
+    await openAndFill(p, { section: 'More', text: 'Непознат браузър за проверка' });
+    await submit(p);
+    const doc = await sentDoc(p, 0);
+    out.doc_unknown_ua = doc;
+    check(doc && doc.osFamily === 'Other' && doc.browserFamily === 'Other', 'непознатото устройство не е „Other“: ' + JSON.stringify(doc && { o: doc.osFamily, b: doc.browserFamily }));
     await ctx.close();
   }
 

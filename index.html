@@ -1776,11 +1776,16 @@
 
         let myFishList = [];
         const DAY_MS = 24 * 60 * 60 * 1000;
-        const APP_VERSION = "3.6.103";
+        const APP_VERSION = "3.6.104";
 
         // История на промените - най-новото най-отгоре. Показва се само откъслекът, който потребителят пропуска.
         // items = български текст, items_en = английски превод (показва се според избрания език).
         const CHANGELOG = [
+            { v: "3.6.104", items: [
+                "„Докладвай бъг“: при непознат браузър или операционна система устройството се изпраща като „Other“, а не на български"
+            ], items_en: [
+                "\"Report a bug\": for an unknown browser or operating system the device is sent as \"Other\" instead of a Bulgarian word"
+            ] },
             { v: "3.6.103", items: [
                 "„Докладвай бъг“: в прегледа етикетите и стойностите са на избрания език (Литри (л) / Галони (gal), °C / °F), а изпратеният текст е винаги на английски с фиксирани стойности (L / gal, C / F). Разделите се изпращат като фиксирани английски имена"
             ], items_en: [
@@ -6418,14 +6423,14 @@ function renderWaterChangeLog() {
         // Грубо описание на устройството: само семейство ОС и вид браузър (без модел и без пълен userAgent).
         function bugDeviceFamily() {
             const ua = navigator.userAgent || '';
-            let os = 'Друго';
+            let os = 'Other';
             if (/Android/i.test(ua)) os = 'Android';
             else if (/iPhone|iPad|iPod/i.test(ua)) os = 'iOS';
             else if (/Windows/i.test(ua)) os = 'Windows';
             else if (/Mac OS X|Macintosh/i.test(ua)) os = 'macOS';
             else if (/CrOS/i.test(ua)) os = 'ChromeOS';
             else if (/Linux/i.test(ua)) os = 'Linux';
-            let browser = 'Друг';
+            let browser = 'Other';
             if (/Edg\//.test(ua)) browser = 'Edge';
             else if (/SamsungBrowser\//.test(ua)) browser = 'Samsung Internet';
             else if (/OPR\//.test(ua)) browser = 'Opera';
