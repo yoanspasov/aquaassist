@@ -32,3 +32,6 @@
 .card-title{min-width:0;flex:1 1 auto}
 .card-badge{white-space:nowrap;flex-shrink:0}
 @media (max-width:419px){.card-head{flex-direction:column;align-items:flex-start}}
+
+.co2-value{max-width:100%}
+@media (max-width:339px){.co2-card{flex-wrap:wrap}.co2-card>.co2-text{flex-basis:100%}.co2-card>.co2-value{margin-left:auto}}

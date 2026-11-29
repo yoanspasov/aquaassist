@@ -67,7 +67,8 @@
 // v76: Заглавията и значките на картите (card-head) подравнени еднакво.
 // v77: Splash с вграден стил и съобщение при бавно зареждане; Firebase и QR с defer; Google Fonts без блокиране.
 // v78: Навигацията не чака мрежата повече от 3 с (връща кеша); кешират се само успешни отговори.
-const CACHE_NAME = "aquaassistant-cache-v78";
+// v79: Картата „Разтворен CO2“ отново с две колони (заглавие вляво, стойност и значка вдясно).
+const CACHE_NAME = "aquaassistant-cache-v79";
 const CORE_ASSETS = [
   "./index.html",
   "./manifest.json",

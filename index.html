@@ -852,12 +852,12 @@
 
             <!-- CO2 калкулатор по pH/KH (т.3.6.38) — само за показване, изчислява се
                  автоматично от вече въведените pH и KH, не изисква отделно поле. -->
-            <div id="co2Box" class="hidden bg-slate-900/60 border border-slate-700 rounded-xl p-3 flex flex-wrap items-center justify-between gap-3">
-                <div>
+            <div id="co2Box" class="hidden co2-card bg-slate-900/60 border border-slate-700 rounded-xl p-3 flex items-center justify-between gap-3">
+                <div class="co2-text min-w-0 flex-1">
                     <p class="text-xs text-slate-400"><i class="fa-solid fa-wind mr-1.5 text-cyan-400"></i><span data-i18n>Разтворен CO2 (по pH/KH)</span></p>
                     <p class="text-[11px] text-slate-500 mt-0.5" data-i18n>Ориентировъчна стойност, не замества директно измерване.</p>
                 </div>
-                <div class="text-right shrink-0">
+                <div class="co2-value text-right shrink-0 whitespace-nowrap">
                     <p class="text-xl font-bold mt-1 param-value"><span id="valCO2">—</span> <span class="text-xs font-normal text-slate-400 conc-unit">mg/l</span></p>
                     <div class="whitespace-nowrap"><span id="co2Badge" class="text-[11px] px-2 py-0.5 rounded-full font-semibold"></span></div>
                 </div>
@@ -1776,11 +1776,16 @@
 
         let myFishList = [];
         const DAY_MS = 24 * 60 * 60 * 1000;
-        const APP_VERSION = "3.6.100";
+        const APP_VERSION = "3.6.101";
 
         // История на промените - най-новото най-отгоре. Показва се само откъслекът, който потребителят пропуска.
         // items = български текст, items_en = английски превод (показва се според избрания език).
         const CHANGELOG = [
+            { v: "3.6.101", items: [
+                "Картата „Разтворен CO2“ е отново с две колони: заглавието вляво, стойността и значката вдясно, на един ред"
+            ], items_en: [
+                "The \"Dissolved CO2\" card has two columns again: the title on the left, the value and badge on the right, on one line"
+            ] },
             { v: "3.6.100", items: [
                 "По-бързо отваряне при бавна мрежа: ако страницата не се зареди за 3 секунди, се показва запазеното копие. Кешът се обновява във фон и не запазва грешни отговори"
             ], items_en: [
