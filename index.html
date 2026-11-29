@@ -1780,11 +1780,16 @@
 
         let myFishList = [];
         const DAY_MS = 24 * 60 * 60 * 1000;
-        const APP_VERSION = "3.6.105";
+        const APP_VERSION = "3.6.106";
 
         // История на промените - най-новото най-отгоре. Показва се само откъслекът, който потребителят пропуска.
         // items = български текст, items_en = английски превод (показва се според избрания език).
         const CHANGELOG = [
+            { v: "3.6.106", items: [
+                "„Моментен статус“ в „Начало“: вместо „Нитрати (NO3)“ е картата „Нитрити (NO2)“, а редът е както в „Параметри на водата“ — Температура, pH, Амоняк и Нитрити. Нитратите остават в „Аквариум“ и в препоръката за смяна на водата"
+            ], items_en: [
+                "\"Live status\" on Home: the \"Nitrate (NO3)\" card is replaced by \"Nitrite (NO2)\", and the order matches \"Water parameters\" — Temperature, pH, Ammonia and Nitrite. Nitrates remain in \"Aquarium\" and in the water change recommendation"
+            ] },
             { v: "3.6.105", items: [
                 "„Докладвай бъг“: всяко съобщение (липсващ раздел, кратко описание, изчакай още няколко секунди, изпращане, грешка) се вижда във формата. Ако изпращането се забави повече от 15 секунди, докладът се копира; ако и копирането не успее, текстът се показва за ръчно копиране"
             ], items_en: [
@@ -6998,10 +7003,10 @@ function renderWaterChangeLog() {
             const box = document.getElementById('miniStatus');
             if (!box) return;
             const defs = [
-                ['valPH', 'pH ниво', '', 'ph', 'fa-droplet', 'phGrad'],
                 ['valTemp', 'Температура', tempSym(), 'temp', 'fa-temperature-half', 'tempGrad'],
+                ['valPH', 'pH ниво', '', 'ph', 'fa-droplet', 'phGrad'],
                 ['valNH3', 'Амоняк (NH3)', concUnit(), 'nh3', 'fa-flask', 'nh3Grad'],
-                ['valNO3', 'Нитрати (NO3)', concUnit(), 'no3', 'fa-vial', 'no3Grad']
+                ['valNO2', 'Нитрити (NO2)', concUnit(), 'no2', 'fa-vial', 'no2Grad']
             ];
             const t = store.tanks[store.active];
             const hist = (t && t.history) || [];
