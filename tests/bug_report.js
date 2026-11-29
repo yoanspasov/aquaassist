@@ -1,0 +1,252 @@
+// Проверка на „Докладвай бъг“ (анонимен доклад): валидации, 60-секунден лимит, диагностика,
+// резервно копиране (без интернет), английски език, стари ключове и какво се записва.
+// Firestore е заменен с имитация (записва документа в window.__sent) — нищо не се изпраща.
+// Пускане: node tests/bug_report.js   (PLAYWRIGHT_CORE — виж tests/en_scan.js)
+const http = require('http');
+const fs = require('fs');
+const path = require('path');
+const { chromium } = require(process.env.PLAYWRIGHT_CORE || 'playwright-core');
+
+const DIR = path.join(__dirname, '..');
+const PORT = 9572;
+const BASE = `http://localhost:${PORT}/`;
+const SHOT_DIR = process.env.SHOT_DIR || DIR;
+const srv = http.createServer((req, res) => {
+  let p = decodeURIComponent(req.url.split('?')[0]);
+  if (p === '/') p = '/index.html';
+  fs.readFile(path.join(DIR, p), (err, data) => {
+    if (err) { res.writeHead(404); return res.end(); }
+    const types = { '.html': 'text/html; charset=utf-8', '.js': 'application/javascript', '.css': 'text/css', '.png': 'image/png', '.woff2': 'font/woff2', '.json': 'application/json' };
+    res.writeHead(200, { 'Content-Type': types[path.extname(p)] || 'application/octet-stream' });
+    res.end(data);
+  });
+}).listen(PORT);
+
+const SECRET_NAME = 'Моят частен аквариум';
+const SECRET_SYNC = 'secret-abc123';
+const SECRET_NAME_INPUT = 'Иван Петров';
+const SECRET_EMAIL = 'ivan.petrov@example.com';
+const state = {
+  schemaVersion: 1, theme: 'ocean', active: 0,
+  tanks: [{ name: SECRET_NAME, aqType: 'Общ аквариум (Community)', aqLiters: '100', temp: '25', ph: '7', fish: [], history: [], waterChangeLog: [], maintenanceLog: [], inhabitantLog: [], timeline: [], expenses: [], dosing: [] }]
+};
+
+const fail = []; const check = (c, m) => { if (!c) fail.push(m); };
+const out = {};
+
+// Имитация на Firestore и на клипборда (записват в страницата, нищо не излиза навън)
+const stubInit = () => {
+  window.__sent = [];
+  window.firebase = {
+    firestore: Object.assign(() => ({ collection: () => ({ add: async (d) => { window.__sent.push(d); return {}; } }) }),
+      { FieldValue: { serverTimestamp: () => '__SERVER_TS__' } })
+  };
+  try {
+    Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText: async (t) => { window.__clip = t; } } });
+  } catch (e) {}
+};
+
+async function newPage(browser, { lang = 'bg', legacyKeys = false, offline = false, withFirebase = true, diag = false } = {}) {
+  const ctx = await browser.newContext({ serviceWorkers: 'block', viewport: { width: 412, height: 800 } });
+  await ctx.addInitScript(stubInit);
+  const p = await ctx.newPage();
+  const errs = []; p.on('pageerror', e => errs.push(String(e.message || e).slice(0, 160)));
+  await p.route(/gstatic|googleapis|cdnjs|cloudflareinsights/, r => r.abort());
+  await p.goto(BASE);
+  await p.evaluate(([st, l, legacy, sync]) => {
+    localStorage.clear();
+    localStorage.setItem('aquaAssistantState_v2', JSON.stringify(st));
+    localStorage.setItem('aquaAssistantHasData_v1', '1');
+    localStorage.setItem('aquaAssistLang', l);
+    localStorage.setItem('aquaAssistSeenVersion', '3.6.102');
+    localStorage.setItem('aquaAssistSyncCode', sync);
+    if (legacy) { localStorage.setItem('aquaAssistReporterName', 'Иван'); localStorage.setItem('aquaAssistReporterEmail', 'ivan@x.bg'); }
+  }, [state, lang, legacyKeys, SECRET_SYNC]);
+  await p.reload();
+  await p.waitForFunction(() => typeof switchTab === 'function');
+  await p.waitForTimeout(250);
+  if (withFirebase) {
+    await p.evaluate(() => { fbReady = true; });
+  }
+  if (offline) await ctx.setOffline(true);
+  return { ctx, p, errs };
+}
+
+async function openAndFill(p, { section = 'Аквариум', text = 'Рибките не ядат от три дни.', diag = false } = {}) {
+  await p.evaluate(() => openReportBugModal());
+  if (section) await p.selectOption('#bugTabSelect', section);
+  await p.fill('#bugDescription', text);
+  if (diag) await p.check('#bugAttachDiag');
+  await p.waitForTimeout(50);
+}
+
+async function submit(p) {
+  await p.click('#submitBugBtn');
+  await p.waitForTimeout(400);
+}
+
+const lastToast = (p) => p.evaluate(() => { const t = document.querySelectorAll('.aqua-toast'); return t.length ? t[t.length - 1].textContent.trim() : ''; });
+const sentCount = (p) => p.evaluate(() => window.__sent.length);
+const sentDoc = (p, i = 0) => p.evaluate((i) => window.__sent[i] ? JSON.parse(JSON.stringify(window.__sent[i])) : null, i);
+
+(async () => {
+  const browser = await chromium.launch({ channel: 'msedge', headless: true });
+
+  // ---------- 1. Валиден доклад (без диагностика), български ----------
+  {
+    const { ctx, p, errs } = await newPage(browser, { legacyKeys: true });
+    // Старите ключове за име и имейл трябва да са изтрити при зареждане
+    const legacy = await p.evaluate(() => ({ n: localStorage.getItem('aquaAssistReporterName'), e: localStorage.getItem('aquaAssistReporterEmail') }));
+    check(legacy.n === null && legacy.e === null, 'старите ключове за име/имейл не са изтрити');
+    out.legacy_keys_after_load = legacy;
+
+    // Формата има само раздел, описание, брояч, отметка и изпрати
+    const fields = await p.evaluate(() => ({
+      nameInput: !!document.getElementById('bugReporterName'),
+      emailInput: !!document.getElementById('bugReporterEmail'),
+      replyCheckbox: !!document.getElementById('bugWantReply'),
+      section: !!document.getElementById('bugTabSelect'),
+      desc: !!document.getElementById('bugDescription'),
+      counter: document.getElementById('bugCounter') ? document.getElementById('bugCounter').textContent : null,
+      diagCheckbox: !!document.getElementById('bugAttachDiag') && !document.getElementById('bugAttachDiag').checked
+    }));
+    out.form_fields = fields;
+    check(!fields.nameInput && !fields.emailInput && !fields.replyCheckbox, 'формата още има име/имейл/отметка за отговор');
+    check(fields.section && fields.desc && fields.diagCheckbox, 'липсва раздел, описание или неотметната диагностика');
+
+    await openAndFill(p, { section: 'Аквариум', text: 'Рибките не ядат от три дни.' });
+    await submit(p);
+    check((await sentCount(p)) === 1, 'валидният доклад не е изпратен');
+    const doc = await sentDoc(p, 0);
+    out.doc_valid = doc;
+    const allowed = ['description', 'section', 'appVersion', 'lang', 'osFamily', 'browserFamily', 'createdAt'];
+    check(JSON.stringify(Object.keys(doc).sort()) === JSON.stringify(allowed.slice().sort()), 'неочаквани полета в документа: ' + Object.keys(doc).join(','));
+    check(doc.appVersion === '3.6.102' && doc.lang === 'bg' && doc.section === 'Аквариум', 'грешна версия/език/раздел');
+    check(doc.createdAt === '__SERVER_TS__', 'времето не е от сървъра');
+    const json = JSON.stringify(doc);
+    for (const bad of [SECRET_NAME, SECRET_SYNC, SECRET_NAME_INPUT, SECRET_EMAIL, 'syncCode', 'reporterName', 'reporterEmail', 'userAgent']) {
+      check(!json.includes(bad), 'документът съдържа: ' + bad);
+    }
+    check(errs.length === 0, 'JS грешки: ' + errs.join(' | '));
+    // Екран на телефон
+    await p.evaluate(() => openReportBugModal());
+    await p.fill('#bugDescription', 'Рибките не ядат от три дни.');
+    await p.waitForTimeout(80);
+    await p.screenshot({ path: path.join(SHOT_DIR, 'bug_report_phone_bg.png') });
+    await p.evaluate(() => closeReportBugModal());
+    await ctx.close();
+  }
+
+  // ---------- 2. Твърде кратко, твърде дълго, без раздел ----------
+  {
+    const { ctx, p } = await newPage(browser);
+    await openAndFill(p, { text: 'кратко' });
+    await submit(p);
+    out.toast_short = await lastToast(p);
+    check((await sentCount(p)) === 0 && /поне 10/.test(out.toast_short), 'кратко описание не е спряно: ' + out.toast_short);
+
+    await openAndFill(p, { text: 'a'.repeat(10) + 'b'.repeat(10) });
+    await p.evaluate(() => { document.getElementById('bugDescription').value = 'x'.repeat(1001); });
+    await submit(p);
+    out.toast_long = await lastToast(p);
+    check((await sentCount(p)) === 0 && /твърде дълго/.test(out.toast_long), 'дълго описание не е спряно: ' + out.toast_long);
+
+    await openAndFill(p, { section: '', text: 'Валиден текст за проверка' });
+    await submit(p);
+    out.toast_nosection = await lastToast(p);
+    check((await sentCount(p)) === 0 && /раздел/.test(out.toast_nosection), 'без раздел не е спряно: ' + out.toast_nosection);
+    await ctx.close();
+  }
+
+  // ---------- 3. Втори доклад в рамките на 60 секунди ----------
+  {
+    const { ctx, p } = await newPage(browser);
+    await openAndFill(p, { text: 'Първи доклад за проверка' });
+    await submit(p);
+    check((await sentCount(p)) === 1, 'първият доклад не е изпратен');
+    await openAndFill(p, { text: 'Втори доклад веднага след първия' });
+    await submit(p);
+    out.toast_cooldown = await lastToast(p);
+    check((await sentCount(p)) === 1 && /минута/.test(out.toast_cooldown), 'вторият доклад не е спрян: ' + out.toast_cooldown);
+    // Симулация на изтекли 60 секунди (променяме времето на последното изпращане в паметта)
+    await p.evaluate(() => { bugLastSentAt = Date.now() - 61000; });
+    await openAndFill(p, { text: 'Доклад след изтичане на минутата' });
+    await submit(p);
+    check((await sentCount(p)) === 2, 'след 60 секунди докладът не мина');
+    await ctx.close();
+  }
+
+  // ---------- 4. С диагностика ----------
+  {
+    const { ctx, p, errs } = await newPage(browser);
+    await openAndFill(p, { text: 'Диагностичен доклад за проверка', diag: true });
+    // Грешка в кода след отваряне на формата (тестова, хвърлена асинхронно)
+    await p.evaluate(() => { setTimeout(() => { throw new Error('тестова грешка'); }, 0); });
+    await p.waitForTimeout(100);
+    const preview = await p.evaluate(() => document.getElementById('bugPreview').textContent);
+    out.preview_diag = preview;
+    check(!preview.includes(SECRET_NAME) && !preview.includes(SECRET_SYNC), 'прегледът показва име или syncCode');
+    await submit(p);
+    const doc = await sentDoc(p, 0);
+    out.doc_diag = doc;
+    check(doc && doc.tempUnit === 'C' && doc.volumeUnit === 'L' && doc.tankCount === 1, 'липсват технически данни');
+    check(doc && doc.lastError === 'тестова грешка', 'липсва последната грешка');
+    const json = JSON.stringify(doc || {});
+    check(!json.includes(SECRET_NAME) && !json.includes(SECRET_SYNC), 'диагностиката съдържа аквариум/syncCode');
+    // Прегледът без отметка не съдържа диагностика
+    await ctx.close();
+  }
+
+  // ---------- 5. Без интернет: резервно копиране ----------
+  {
+    const { ctx, p } = await newPage(browser, { offline: true });
+    await openAndFill(p, { text: 'Доклад без интернет за проверка', diag: true });
+    await submit(p);
+    const clip = await p.evaluate(() => window.__clip || '');
+    out.clip_offline = clip;
+    check(clip.length > 0, 'резервното копиране не е направено');
+    check(clip.includes('Доклад без интернет за проверка') && clip.includes('Аквариум'), 'копието няма описание/раздел');
+    for (const bad of [SECRET_NAME, SECRET_SYNC, SECRET_NAME_INPUT, SECRET_EMAIL, 'Иван', 'От:', 'Имейл:', 'syncCode']) {
+      check(!clip.includes(bad), 'копието съдържа: ' + bad);
+    }
+    check((await sentCount(p)) === 0, 'офлайн е изпратен доклад');
+    await ctx.close();
+  }
+
+  // ---------- 6. Английски ----------
+  {
+    const { ctx, p } = await newPage(browser, { lang: 'en' });
+    await p.evaluate(() => openReportBugModal());
+    const labels = await p.evaluate(() => ({
+      hint: [...document.querySelectorAll('#reportBugModal span')].some(s => s.textContent.trim() === 'No name, no email. Do not write personal data in the description.'),
+      diag: [...document.querySelectorAll('#reportBugModal span')].some(s => /Attach diagnostic info/.test(s.textContent)),
+      preview: [...document.querySelectorAll('#reportBugModal p')].some(s => s.textContent.trim() === 'Will be sent:')
+    }));
+    out.en_labels = labels;
+    check(labels.hint && labels.diag && labels.preview, 'английските текстове липсват: ' + JSON.stringify(labels));
+    await p.selectOption('#bugTabSelect', 'Аквариум');
+    await p.fill('#bugDescription', 'Fish are not eating for three days.');
+    await submit(p);
+    const doc = await sentDoc(p, 0);
+    out.doc_en = doc;
+    check(doc && doc.lang === 'en' && doc.section === 'Аквариум', 'английският доклад е с грешен език/раздел');
+    await ctx.close();
+  }
+
+  // ---------- 7. Диагностика, която показва какво ще се изпрати (преглед) ----------
+  {
+    const { ctx, p } = await newPage(browser);
+    await p.evaluate(() => openReportBugModal());
+    const before = await p.evaluate(() => document.getElementById('bugPreview').textContent);
+    await p.check('#bugAttachDiag');
+    const after = await p.evaluate(() => document.getElementById('bugPreview').textContent);
+    out.preview_before = before; out.preview_after = after;
+    check(!/Температура|Брой аквариуми/.test(before) && /Брой аквариуми: 1/.test(after), 'прегледът не се обновява при отметката');
+    await ctx.close();
+  }
+
+  out.failures = fail;
+  console.log(JSON.stringify(out, null, 1));
+  await browser.close(); srv.close();
+  process.exit(fail.length ? 1 : 0);
+})().catch(e => { console.error('FAILED', e); process.exit(1); });

@@ -1366,18 +1366,6 @@
             </div>
             <div class="space-y-3 text-sm">
                 <div>
-                    <label for="bugReporterName" class="block text-xs text-slate-400 mb-1" data-i18n>Твоето име (по желание):</label>
-                    <input id="bugReporterName" type="text" maxlength="40" class="w-full bg-slate-700 border border-slate-600 rounded-lg p-2.5 text-sm focus:outline-none focus:border-cyan-400" data-i18n-placeholder placeholder="Напр. Иван">
-                </div>
-                                <label class="flex items-start gap-2 text-xs text-slate-300">
-                    <input type="checkbox" id="bugWantReply" onchange="bugReplyToggled()" class="mt-0.5 accent-cyan-500">
-                    <span data-i18n>Искам отговор на този доклад. Запази имейла ми с доклада.</span>
-                </label>
-                <div id="bugEmailWrap" class="hidden">
-                    <label for="bugReporterEmail" class="block text-xs text-slate-400 mb-1" data-i18n>Имейл, на който да ти отговорим:</label>
-                    <input id="bugReporterEmail" type="email" maxlength="100" class="w-full bg-slate-700 border border-slate-600 rounded-lg p-2.5 text-sm focus:outline-none focus:border-cyan-400" data-i18n-placeholder placeholder="Напр. ivan@email.com">
-                </div>
-                <div>
                     <label for="bugTabSelect" class="block text-xs text-slate-400 mb-1" data-i18n>В кой раздел е проблемът?</label>
                     <select id="bugTabSelect" class="w-full bg-slate-700 border border-slate-600 rounded-lg p-2.5 text-sm focus:outline-none focus:border-cyan-400">
                         <option value="" data-i18n>— Избери —</option>
@@ -1393,9 +1381,21 @@
                 </div>
                 <div>
                     <label for="bugDescription" class="block text-xs text-slate-400 mb-1" data-i18n>Опиши какво се случва:</label>
-                    <textarea id="bugDescription" rows="5" class="w-full bg-slate-700 border border-slate-600 rounded-lg p-2.5 text-sm focus:outline-none focus:border-cyan-400 resize-none" data-i18n-placeholder placeholder="Напр. при натискане на бутона за смяна на вода нищо не се случва..."></textarea>
+                    <textarea id="bugDescription" rows="5" maxlength="1000" oninput="updateBugPreview()" class="w-full bg-slate-700 border border-slate-600 rounded-lg p-2.5 text-sm focus:outline-none focus:border-cyan-400 resize-none" data-i18n-placeholder placeholder="Напр. при натискане на бутона за смяна на вода нищо не се случва..."></textarea>
+                    <div class="flex items-center justify-between gap-2 mt-1 text-[11px] text-slate-500">
+                        <span data-i18n>Без име, без имейл. Не пиши лични данни в описанието.</span>
+                        <span id="bugCounter" class="shrink-0">0/1000</span>
+                    </div>
                 </div>
-                <p class="text-[11px] text-slate-500" data-i18n>Докладът се изпраща директно към нас заедно с версията на приложението. Ако оставиш имейл, ще го използваме само за да ти отговорим по този доклад.</p>
+                <label class="flex items-start gap-2 text-xs text-slate-300">
+                    <input type="checkbox" id="bugAttachDiag" onchange="updateBugPreview()" class="mt-0.5 accent-cyan-500">
+                    <span data-i18n>Приложи диагностична информация (технически данни, без съдържание на аквариумите)</span>
+                </label>
+                <div>
+                    <p class="text-[11px] text-slate-400 mb-1" data-i18n>Ще се изпрати:</p>
+                    <pre id="bugPreview" class="text-[11px] text-slate-300 bg-slate-900 border border-slate-700 rounded-lg p-2" style="white-space:pre-wrap;word-break:break-word;margin:0"></pre>
+                </div>
+                <p class="text-[11px] text-slate-500" data-i18n>Изпраща се само текстът, разделът, версията на приложението, езикът и грубото описание на устройството. Без име, имейл и код за синхронизация.</p>
             </div>
             <button id="submitBugBtn" onclick="submitBugReport()" class="mt-4 w-full bg-cyan-700 hover:bg-cyan-600 text-white text-sm py-2 rounded-lg font-medium disabled:opacity-60"><i id="submitBugIcon" class="fa-solid fa-paper-plane mr-1.5"></i><span id="submitBugLabel" data-i18n>Изпрати доклада</span></button>
         </div>
@@ -1776,11 +1776,16 @@
 
         let myFishList = [];
         const DAY_MS = 24 * 60 * 60 * 1000;
-        const APP_VERSION = "3.6.101";
+        const APP_VERSION = "3.6.102";
 
         // История на промените - най-новото най-отгоре. Показва се само откъслекът, който потребителят пропуска.
         // items = български текст, items_en = английски превод (показва се според избрания език).
         const CHANGELOG = [
+            { v: "3.6.102", items: [
+                "„Докладвай бъг“ е напълно анонимен: без име и имейл. Изпраща се текстът, разделът, версията, езикът и грубо описание на устройството. Описанието е от 10 до 1000 знака и може да се прати най-много един доклад на минута. По желание можеш да приложиш диагностична информация (технически данни, без съдържание на аквариумите)"
+            ], items_en: [
+                "\"Report a bug\" is now fully anonymous: no name and no email. Only the text, the section, the app version, the language and a rough device description are sent. The description must be 10 to 1000 characters, and at most one report can be sent per minute. You can optionally attach diagnostic info (technical data only, no aquarium content)"
+            ] },
             { v: "3.6.101", items: [
                 "Картата „Разтворен CO2“ е отново с две колони: заглавието вляво, стойността и значката вдясно, на един ред"
             ], items_en: [
@@ -5184,6 +5189,21 @@ function renderWaterChangeLog() {
             "(без имейл)": "(no email)",
             "Напр. при натискане на бутона за смяна на вода нищо не се случва...": "E.g. nothing happens when I tap the water-change button...",
             "Моля, опиши накратко какъв е проблемът.": "Please briefly describe the problem.",
+            "Без име, без имейл. Не пиши лични данни в описанието.": "No name, no email. Do not write personal data in the description.",
+            "Приложи диагностична информация (технически данни, без съдържание на аквариумите)": "Attach diagnostic info (technical data only, no aquarium content)",
+            "Ще се изпрати:": "Will be sent:",
+            "Изпраща се само текстът, разделът, версията на приложението, езикът и грубото описание на устройството. Без име, имейл и код за синхронизация.": "Only the text, the section, the app version, the language and a rough device description are sent. No name, no email and no sync code.",
+            "Описанието трябва да е поне 10 знака.": "The description must be at least 10 characters.",
+            "Описанието е твърде дълго (най-много 1000 знака).": "The description is too long (1000 characters at most).",
+            "Моля, избери раздел.": "Please choose a section.",
+            "Моля, изчакай една минута преди да пратиш нов доклад.": "Please wait one minute before sending another report.",
+            "Раздел": "Section",
+            "Език": "Language",
+            "Устройство": "Device",
+            "Брой аквариуми": "Number of aquariums",
+            "Последна грешка в кода": "Last code error",
+            "няма": "none",
+            "(не е избран)": "(not chosen)",
             "Версия": "Version",
             "Това е само преглед на споделен аквариум. Нищо тук не може да бъде променено и нищо не се запазва на твоето устройство.": "This is only a preview of a shared aquarium. Nothing here can be changed, and none of this data is saved on your device.",
             "Отвори собствен AquaAssist": "Open your own AquaAssist",
@@ -5732,6 +5752,8 @@ function renderWaterChangeLog() {
                 renderSymptomChecklist();
                 if (selectedSymptoms.size && typeof runDiagnosis === 'function') runDiagnosis();
             }
+            // Докладвай бъг: прегледът („Ще се изпрати“) се прерисува на новия език
+            if (typeof updateBugPreview === 'function') updateBugPreview();
             if (typeof renderEquipment === 'function') renderEquipment();
             if (typeof renderOtherEquipment === 'function') renderOtherEquipment();
             if (typeof renderMiniStatus === 'function') renderMiniStatus();
@@ -6364,34 +6386,110 @@ function renderWaterChangeLog() {
         }
 
         // ---------- Доклад за бъг — падащо меню с раздел + свободен текст ----------
-        const BUG_REPORTER_NAME_KEY = 'aquaAssistReporterName';
-        const BUG_REPORTER_EMAIL_KEY = 'aquaAssistReporterEmail';
-        try { localStorage.removeItem(BUG_REPORTER_NAME_KEY); localStorage.removeItem(BUG_REPORTER_EMAIL_KEY); } catch (e) {}
+        // Старите локални ключове за име и имейл (от по-старите версии) се трият при зареждане.
+        // Докладът е анонимен и приложението не запомня нищо за потребителя.
+        try { localStorage.removeItem('aquaAssistReporterName'); localStorage.removeItem('aquaAssistReporterEmail'); } catch (e) {}
+
+        // Защита от злоупотреба: минимум/максимум на описанието и 1 доклад на 60 секунди.
+        // Времето е само в паметта на страницата (без запис на устройството).
+        const BUG_MIN_LEN = 10;
+        const BUG_MAX_LEN = 1000;
+        const BUG_COOLDOWN_MS = 60000;
+        let bugLastSentAt = 0;
+        // Последната необработена JS грешка (само съобщението, най-много 200 знака). Ползва се
+        // само ако потребителят е отметнал „диагностична информация“.
+        let bugLastJsError = '';
+        window.addEventListener('error', (e) => {
+            const err = e && e.error;
+            bugLastJsError = String((err && err.message) || (e && e.message) || '').slice(0, 200);
+        });
+        window.addEventListener('unhandledrejection', (e) => {
+            const r = e && e.reason;
+            bugLastJsError = String((r && (r.message || r)) || '').slice(0, 200);
+        });
+
+        // Грубо описание на устройството: само семейство ОС и вид браузър (без модел и без пълен userAgent).
+        function bugDeviceFamily() {
+            const ua = navigator.userAgent || '';
+            let os = 'Друго';
+            if (/Android/i.test(ua)) os = 'Android';
+            else if (/iPhone|iPad|iPod/i.test(ua)) os = 'iOS';
+            else if (/Windows/i.test(ua)) os = 'Windows';
+            else if (/Mac OS X|Macintosh/i.test(ua)) os = 'macOS';
+            else if (/CrOS/i.test(ua)) os = 'ChromeOS';
+            else if (/Linux/i.test(ua)) os = 'Linux';
+            let browser = 'Друг';
+            if (/Edg\//.test(ua)) browser = 'Edge';
+            else if (/SamsungBrowser\//.test(ua)) browser = 'Samsung Internet';
+            else if (/OPR\//.test(ua)) browser = 'Opera';
+            else if (/Firefox\/|FxiOS\//.test(ua)) browser = 'Firefox';
+            else if (/Chrome\/|CriOS\//.test(ua)) browser = 'Chrome';
+            else if (/Safari\//.test(ua)) browser = 'Safari';
+            return { os, browser };
+        }
+
+        // Полетата, които се изпращат. Това е единственият източник — и за прегледа, и за изпращането.
+        // Съдържа само: версия, език, устройство, раздел (и по желание технически данни). Без име, имейл, syncCode.
+        function bugBuildFields() {
+            const sel = document.getElementById('bugTabSelect');
+            const dev = bugDeviceFamily();
+            const f = {
+                section: sel ? sel.value : '',
+                appVersion: APP_VERSION,
+                lang: currentLang === 'en' ? 'en' : 'bg',
+                osFamily: dev.os,
+                browserFamily: dev.browser
+            };
+            const diag = document.getElementById('bugAttachDiag');
+            if (diag && diag.checked) {
+                f.tempUnit = tempUnit === 'F' ? 'F' : 'C';
+                f.volumeUnit = volumeUnit === 'gal' ? 'gal' : 'L';
+                f.tankCount = Array.isArray(store.tanks) ? store.tanks.length : 0;
+                if (bugLastJsError) f.lastError = bugLastJsError;
+            }
+            return f;
+        }
+
+        // Редове за показване (преглед и резервно копие). Етикетите са през tr().
+        function bugFieldLines(f) {
+            const lines = [
+                `${tr('Раздел')}: ${f.section || tr('(не е избран)')}`,
+                `${tr('Версия')}: ${f.appVersion}`,
+                `${tr('Език')}: ${f.lang}`,
+                `${tr('Устройство')}: ${f.osFamily}, ${f.browserFamily}`
+            ];
+            if ('tempUnit' in f) {
+                lines.push(`${tr('Температура')}: °${f.tempUnit}`);
+                lines.push(`${tr('Обем')}: ${f.volumeUnit === 'gal' ? 'gal' : 'л'}`);
+                lines.push(`${tr('Брой аквариуми')}: ${f.tankCount}`);
+                lines.push(`${tr('Последна грешка в кода')}: ${f.lastError || tr('няма')}`);
+            }
+            return lines;
+        }
+
+        function updateBugPreview() {
+            const ta = document.getElementById('bugDescription');
+            const counter = document.getElementById('bugCounter');
+            if (counter && ta) counter.textContent = `${ta.value.length}/${BUG_MAX_LEN}`;
+            const pre = document.getElementById('bugPreview');
+            if (pre) pre.textContent = bugFieldLines(bugBuildFields()).join('\n');
+        }
+
         function openReportBugModal() {
             const ta = document.getElementById('bugDescription');
             if (ta) ta.value = '';
             const sel = document.getElementById('bugTabSelect');
             if (sel) sel.selectedIndex = 0;
-            const nameInput = document.getElementById('bugReporterName');
-            if (nameInput) nameInput.value = '';
-            const emailInput = document.getElementById('bugReporterEmail');
-            if (emailInput) emailInput.value = '';
-            const wantReply = document.getElementById('bugWantReply');
-            if (wantReply) wantReply.checked = false;
-            bugReplyToggled();
+            const diag = document.getElementById('bugAttachDiag');
+            if (diag) diag.checked = false;
             const btn = document.getElementById('submitBugBtn');
             const icon = document.getElementById('submitBugIcon');
             const label = document.getElementById('submitBugLabel');
             if (btn) btn.disabled = false;
             if (icon) icon.className = 'fa-solid fa-paper-plane mr-1.5';
             if (label) label.textContent = tr('Изпрати доклада');
+            updateBugPreview();
             document.getElementById('reportBugModal').classList.remove('hidden');
-        }
-
-        function bugReplyToggled() {
-            const on = !!document.getElementById('bugWantReply').checked;
-            document.getElementById('bugEmailWrap').classList.toggle('hidden', !on);
-            if (!on) document.getElementById('bugReporterEmail').value = '';
         }
 
         function closeReportBugModal() {
@@ -6399,23 +6497,26 @@ function renderWaterChangeLog() {
         }
 
         async function submitBugReport() {
-            const tabSelect = document.getElementById('bugTabSelect');
-            // Четем текста на вече избраната опция (той е минал през applyTranslations
-            // и е на текущия език), вместо value — за да няма разминаване с I18N ключа.
-            const tabLabel = tabSelect.value ? (tabSelect.selectedOptions[0] ? tabSelect.selectedOptions[0].textContent : tabSelect.value) : '—';
             const description = document.getElementById('bugDescription').value.trim();
-            const reporterName = (document.getElementById('bugReporterName').value || '').trim().slice(0, 40);
-            const wantReply = !!document.getElementById('bugWantReply').checked;
-            const reporterEmail = wantReply ? (document.getElementById('bugReporterEmail').value || '').trim().slice(0, 100) : '';
-            if (!description) {
-                showToast(tr('Моля, опиши накратко какъв е проблемът.'), 'warn');
+            const fields = bugBuildFields();
+            if (!fields.section) {
+                showToast(tr('Моля, избери раздел.'), 'warn');
                 return;
             }
-            if (wantReply && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(reporterEmail)) {
-                showToast(tr('Въведи валиден имейл, за да получиш отговор.'), 'warn');
+            if (description.length < BUG_MIN_LEN) {
+                showToast(tr('Описанието трябва да е поне 10 знака.'), 'warn');
                 return;
             }
-
+            if (description.length > BUG_MAX_LEN) {
+                showToast(tr('Описанието е твърде дълго (най-много 1000 знака).'), 'warn');
+                return;
+            }
+            const now = Date.now();
+            if (bugLastSentAt && now - bugLastSentAt < BUG_COOLDOWN_MS) {
+                showToast(tr('Моля, изчакай една минута преди да пратиш нов доклад.'), 'warn');
+                return;
+            }
+            bugLastSentAt = now;
 
             const btn = document.getElementById('submitBugBtn');
             const icon = document.getElementById('submitBugIcon');
@@ -6424,14 +6525,11 @@ function renderWaterChangeLog() {
             if (icon) icon.className = 'fa-solid fa-spinner fa-spin mr-1.5';
             if (label) label.textContent = tr('Изпращане...');
 
-            // Текстов вариант на доклада — ползва се както при реално изпращане
-            // в Firestore (за четивност там), така и при резервното копиране.
+            // Текстов вариант на доклада (резервно копиране без интернет). Съдържа само полетата
+            // от bugBuildFields() и описанието — без име, имейл и код за синхронизация.
             const reportText = [
                 `AquaAssist — ${tr('Докладвай бъг')}`,
-                `${tr('От')}: ${reporterName || tr('(без име)')}`,
-                `${tr('Имейл')}: ${reporterEmail || tr('(без имейл)')}`,
-                `${tr('Версия')}: ${APP_VERSION}`,
-                `${tr('В кой раздел е проблемът?')} ${tabLabel}`,
+                ...bugFieldLines(fields),
                 '',
                 description
             ].join('\n');
@@ -6447,14 +6545,8 @@ function renderWaterChangeLog() {
             if (fbReady && typeof firebase !== 'undefined' && navigator.onLine !== false) {
                 try {
                     await firebase.firestore().collection('bugReports').add({
-                        reporterName: reporterName || null,
-                        reporterEmail: reporterEmail || null,
-                        section: tabLabel,
+                        ...fields,
                         description: description,
-                        appVersion: APP_VERSION,
-                        lang: currentLang,
-                        syncCode: mySyncCode || null,
-                        userAgent: (navigator.userAgent || '').slice(0, 300),
                         createdAt: firebase.firestore.FieldValue.serverTimestamp()
                     });
                     showToast(tr('Докладът е изпратен — благодарим! Ще го разгледаме възможно най-скоро.'));

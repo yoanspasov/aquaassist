@@ -10,7 +10,8 @@ rules_version = '2';
 //   2. Всеки запис се валидира по форма/размер, за да не може някой да
 //      пренапише документ с боклук или прекомерно голям обем.
 //   3. "bugReports" е create-only — потребителите могат да пращат доклади,
-//      но не и да четат/трият чужди.
+//      но не и да четат/трият чужди. Докладите са анонимни: само точно
+//      определени полета и граници (виж правилата по-долу).
 //
 // Как да ги публикуваш: Firebase Console → избери проекта → Firestore
 // Database → таб "Rules" → изтрий текущото съдържание → постави това →
@@ -45,12 +46,35 @@ service cloud.firestore {
       // Само създаване — потребителите никога не четат/трият доклади (чужди
       // или собствени) обратно от облака.
       allow read, update, delete: if false;
-      allow create: if request.resource.data.keys().hasAll(['description', 'section', 'appVersion'])
+
+      // Анонимни доклади (без име, имейл и syncCode). Разрешени са само точно
+      // тези полета и само в посочените типове и граници.
+      allow create: if request.resource.data.keys().hasOnly([
+          'description', 'section', 'appVersion', 'lang', 'osFamily', 'browserFamily',
+          'createdAt', 'tempUnit', 'volumeUnit', 'tankCount', 'lastError'])
+        && request.resource.data.keys().hasAll([
+          'description', 'section', 'appVersion', 'lang', 'osFamily', 'browserFamily', 'createdAt'])
+        // Текст: от 10 до 1000 знака
         && request.resource.data.description is string
-        && request.resource.data.description.size() > 0
-        && request.resource.data.description.size() < 5000
-        && request.resource.data.section is string
-        && request.resource.data.appVersion is string;
+        && request.resource.data.description.size() >= 10
+        && request.resource.data.description.size() <= 1000
+        // Раздел: само от списъка на падащото меню
+        && request.resource.data.section in ['Начало', 'Аквариум', 'История', 'Добави', 'Обитатели', 'Наръчник', 'Още', 'Друго']
+        // Версия, език, устройство — кратки текстове
+        && request.resource.data.appVersion is string
+        && request.resource.data.appVersion.size() <= 20
+        && request.resource.data.lang in ['bg', 'en']
+        && request.resource.data.osFamily is string
+        && request.resource.data.osFamily.size() <= 20
+        && request.resource.data.browserFamily is string
+        && request.resource.data.browserFamily.size() <= 20
+        // Времето се задава от сървъра (не от клиента)
+        && request.resource.data.createdAt == request.time
+        // Диагностика (по желание): само ако има такива полета, с ограничения
+        && (!('tempUnit' in request.resource.data) || request.resource.data.tempUnit in ['C', 'F'])
+        && (!('volumeUnit' in request.resource.data) || request.resource.data.volumeUnit in ['L', 'gal'])
+        && (!('tankCount' in request.resource.data) || (request.resource.data.tankCount is int && request.resource.data.tankCount >= 0 && request.resource.data.tankCount <= 999))
+        && (!('lastError' in request.resource.data) || (request.resource.data.lastError is string && request.resource.data.lastError.size() <= 200));
     }
 
     // ---------- analytics/featureUsage — анонимни броячи на функции ----------
