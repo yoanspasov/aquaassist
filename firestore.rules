@@ -12,6 +12,8 @@ rules_version = '2';
 //   3. "bugReports" е create-only — потребителите могат да пращат доклади,
 //      но не и да четат/трият чужди. Докладите са анонимни: само точно
 //      определени полета и граници (виж правилата по-долу).
+//   4. "bugReplies" — отговорите на докладите се четат само по точен код
+//      (get), никой не може да ги листва или пише от приложението.
 //
 // Как да ги публикуваш: Firebase Console → избери проекта → Firestore
 // Database → таб "Rules" → изтрий текущото съдържание → постави това →
@@ -75,12 +77,12 @@ service cloud.firestore {
         && (!('lastError' in request.resource.data) || (request.resource.data.lastError is string && request.resource.data.lastError.size() <= 200));
     }
 
-    // ---------- bugReplies/{code} — отговори на докладите (само четене за приложението) ----------
-    match /bugReplies/{code} {
-      // Четене само по точен код (get), без list — отговорът се вижда само с кода на доклада.
+    // ---------- bugReplies/{id} — отговори на докладите ----------
+    match /bugReplies/{id} {
+      // Четене само по точен код (get). Без списък и без писане от
+      // приложението — отговорите се създават ръчно от Firebase Console.
       allow get: if true;
       allow list: if false;
-      // Пишем през Firebase Console (админ); клиентите не могат да пишат.
       allow create, update, delete: if false;
     }
 
