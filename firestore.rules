@@ -75,6 +75,15 @@ service cloud.firestore {
         && (!('lastError' in request.resource.data) || (request.resource.data.lastError is string && request.resource.data.lastError.size() <= 200));
     }
 
+    // ---------- bugReplies/{code} — отговори на докладите (само четене за приложението) ----------
+    match /bugReplies/{code} {
+      // Четене само по точен код (get), без list — отговорът се вижда само с кода на доклада.
+      allow get: if true;
+      allow list: if false;
+      // Пишем през Firebase Console (админ); клиентите не могат да пишат.
+      allow create, update, delete: if false;
+    }
+
     // ---------- analytics/featureUsage — анонимни броячи на функции ----------
     match /analytics/{doc} {
       // Само натрупване (increment) на известните полета — не позволяваме

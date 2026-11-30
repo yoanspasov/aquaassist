@@ -581,7 +581,7 @@
         <button id="navBtn-add" onclick="switchTab('add')" class="flex flex-col items-center text-slate-400 hover:text-cyan-300 hover:-translate-y-0.5 transition-all duration-200 text-[9px] sm:text-[10px] px-1.5 sm:px-2 relative shrink-0"><svg style="width:18px;height:18px;display:block;flex-shrink:0;margin:auto;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" class="w-[18px] h-[18px] mb-0.5"><path d="M12 5v14M5 12h14"/></svg><span data-i18n>Добави</span></button>
         <button id="navBtn-inhabitants" onclick="switchTab('inhabitants')" class="flex flex-col items-center text-slate-400 hover:text-cyan-300 hover:-translate-y-0.5 transition-all duration-200 text-[9px] sm:text-[10px] px-1.5 sm:px-2 relative shrink-0"><svg style="width:18px;height:18px;display:block;flex-shrink:0;margin:auto;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" class="w-[18px] h-[18px] mb-0.5"><path d="M2.5 12c3-4 8.5-6.5 13-4.2 2.2 1.1 3.7 2.6 5 4.2-1.3 1.6-2.8 3.1-5 4.2-4.5 2.3-10 -0.2-13-4.2z"/><path d="M19.5 12l3-3.5v7l-3-3.5z"/><circle cx="8" cy="11" r="0.9" fill="currentColor" stroke="none"/></svg><span data-i18n>Обитатели</span></button>
         <button id="navBtn-encyclopedia" onclick="switchTab('encyclopedia')" class="flex flex-col items-center text-slate-400 hover:text-cyan-300 hover:-translate-y-0.5 transition-all duration-200 text-[9px] sm:text-[10px] px-1.5 sm:px-2 relative shrink-0"><svg style="width:18px;height:18px;display:block;flex-shrink:0;margin:auto;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" class="w-[18px] h-[18px] mb-0.5"><path d="M12 6c-1.5-1.2-4-2-7-2v14c3 0 5.5.8 7 2 1.5-1.2 4-2 7-2V4c-3 0-5.5.8-7 2z"/><path d="M12 6v14"/></svg><span data-i18n>Наръчник</span></button>
-        <button id="navBtn-more" onclick="switchTab('more')" class="flex flex-col items-center text-slate-400 hover:text-cyan-300 hover:-translate-y-0.5 transition-all duration-200 text-[9px] sm:text-[10px] px-1.5 sm:px-2 relative shrink-0"><svg style="width:18px;height:18px;display:block;flex-shrink:0;margin:auto;" viewBox="0 0 24 24" fill="currentColor" class="w-[18px] h-[18px] mb-0.5"><circle cx="5" cy="12" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="19" cy="12" r="1.8"/></svg><span data-i18n>Още</span><span id="navBadgeMore" class="hidden absolute -top-0.5 right-0 min-w-[15px] h-[15px] px-0.5 rounded-full bg-red-500 text-white text-[9px] leading-[15px] font-bold">0</span></button>
+        <button id="navBtn-more" onclick="switchTab('more')" class="flex flex-col items-center text-slate-400 hover:text-cyan-300 hover:-translate-y-0.5 transition-all duration-200 text-[9px] sm:text-[10px] px-1.5 sm:px-2 relative shrink-0"><svg style="width:18px;height:18px;display:block;flex-shrink:0;margin:auto;" viewBox="0 0 24 24" fill="currentColor" class="w-[18px] h-[18px] mb-0.5"><circle cx="5" cy="12" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="19" cy="12" r="1.8"/></svg><span data-i18n>Още</span><span id="replyDotMore" class="hidden absolute top-0 right-1 w-2 h-2 rounded-full bg-cyan-500"></span><span id="navBadgeMore" class="hidden absolute -top-0.5 right-0 min-w-[15px] h-[15px] px-0.5 rounded-full bg-red-500 text-white text-[9px] leading-[15px] font-bold">0</span></button>
     </nav>
     </div>
 
@@ -1248,6 +1248,13 @@
         </section>
 
         <!-- Данни и резервно копие -->
+        <!-- Моите доклади: кодовете на изпратените доклади и отговорите към тях (само на това устройство) -->
+        <section id="secMyReports" data-tab="more" class="tab-panel bg-slate-800 p-5 rounded-2xl border border-slate-700 shadow-md space-y-4">
+            <h2 class="text-lg font-semibold flex items-center"><i class="fa-solid fa-inbox mr-2 text-cyan-400"></i> <span data-i18n>Моите доклади</span></h2>
+            <p class="text-xs text-slate-400" data-i18n>Отговорите се проверяват най-много веднъж на ден. Новите отговори са отбелязани с точка на „Още“.</p>
+            <div id="myReportsList" class="space-y-2"></div>
+        </section>
+
         <section id="secBackup" data-tab="more" class="tab-panel bg-slate-800 p-5 rounded-2xl border border-slate-700 shadow-md space-y-4">
             <h2 class="text-lg font-semibold flex items-center"><i class="fa-solid fa-database mr-2 text-cyan-400"></i> <span data-i18n>Данни и резервно копие</span></h2>
             <div>
@@ -1364,7 +1371,7 @@
                 <h3 class="text-lg font-bold text-cyan-300"><i class="fa-solid fa-bug mr-2"></i><span data-i18n>Докладвай бъг</span></h3>
                 <button onclick="closeReportBugModal()" class="text-slate-400 hover:text-white text-xl leading-none">&times;</button>
             </div>
-            <div class="space-y-3 text-sm">
+            <div id="bugFormBody" class="space-y-3 text-sm">
                 <div>
                     <label for="bugTabSelect" class="block text-xs text-slate-400 mb-1" data-i18n>В кой раздел е проблемът?</label>
                     <select id="bugTabSelect" class="w-full bg-slate-700 border border-slate-600 rounded-lg p-2.5 text-sm focus:outline-none focus:border-cyan-400">
@@ -1396,6 +1403,14 @@
                     <pre id="bugPreview" class="text-[11px] text-slate-300 bg-slate-900 border border-slate-700 rounded-lg p-2" style="white-space:pre-wrap;word-break:break-word;margin:0"></pre>
                 </div>
                 <p class="text-[11px] text-slate-500" data-i18n>Изпраща се само текстът, разделът, версията на приложението, езикът и грубото описание на устройството. Без име, имейл и код за синхронизация.</p>
+            </div>
+            <!-- Панел след успешно изпращане: кодът на доклада (за отговора в „Още → Моите доклади“) -->
+            <div id="bugCodePanel" class="hidden space-y-3 text-sm">
+                <p class="text-slate-300" data-i18n>Твоят код за този доклад:</p>
+                <p id="bugCodeText" class="font-mono text-2xl font-bold text-cyan-300 break-words"></p>
+                <button type="button" id="bugCopyCodeBtn" onclick="copyBugCode()" class="w-full bg-slate-700 hover:bg-slate-600 text-white text-sm py-2 rounded-lg"><i class="fa-solid fa-copy mr-1.5"></i><span id="bugCopyCodeLabel" data-i18n>Копирай</span></button>
+                <p class="text-xs text-slate-400" data-i18n>Запази кода, за да видиш отговора в Още → Моите доклади.</p>
+                <button type="button" onclick="closeReportBugModal()" class="w-full bg-cyan-700 hover:bg-cyan-600 text-white text-sm py-2 rounded-lg" data-i18n>Затвори</button>
             </div>
             <!-- Видимо съобщение вътре във формата за всеки изход (валидация, лимит, изпращане, грешка) -->
             <p id="bugStatus" role="status" aria-live="polite" class="hidden mt-3 text-sm rounded-lg p-2 border"></p>
@@ -1780,11 +1795,16 @@
 
         let myFishList = [];
         const DAY_MS = 24 * 60 * 60 * 1000;
-        const APP_VERSION = "3.6.106";
+        const APP_VERSION = "3.6.107";
 
         // История на промените - най-новото най-отгоре. Показва се само откъслекът, който потребителят пропуска.
         // items = български текст, items_en = английски превод (показва се според избрания език).
         const CHANGELOG = [
+            { v: "3.6.107", items: [
+                "Анонимни отговори на докладите: след успешно изпращане получаваш код (запази го). В „Още → Моите доклади“ виждаш статуса и отговора, без име и имейл. Отговорите се проверяват най-много веднъж на ден"
+            ], items_en: [
+                "Anonymous replies to reports: after a successful send you get a code (keep it). In \"More → My reports\" you see the status and the reply, with no name and no email. Replies are checked at most once a day"
+            ] },
             { v: "3.6.106", items: [
                 "„Моментен статус“ в „Начало“: вместо „Нитрати (NO3)“ е картата „Нитрити (NO2)“, а редът е както в „Параметри на водата“ — Температура, pH, Амоняк и Нитрити. Нитратите остават в „Аквариум“ и в препоръката за смяна на водата"
             ], items_en: [
@@ -5222,6 +5242,21 @@ function renderWaterChangeLog() {
             "Моля, избери раздел.": "Please choose a section.",
             "Моля, изчакай една минута преди да пратиш нов доклад.": "Please wait one minute before sending another report.",
             "Моля, изчакай още {n} сек. преди нов доклад.": "Please wait {n} more seconds before sending another report.",
+            "Твоят код за този доклад:": "Your code for this report:",
+            "Запази кода, за да видиш отговора в Още → Моите доклади.": "Keep the code to see the reply in More → My reports.",
+            "Копирано": "Copied",
+            "Избери кода и го копирай ръчно.": "Select the code and copy it by hand.",
+            "Моите доклади": "My reports",
+            "Отговорите се проверяват най-много веднъж на ден. Новите отговори са отбелязани с точка на „Още“.": "Replies are checked at most once a day. New replies are marked with a dot on More.",
+            "Още нямаш изпратени доклади. Изпрати доклад от „Докладвай бъг“ — ще получиш код, с който можеш да видиш отговора тук.": "You have no reports yet. Send a report from \"Report a bug\" — you will get a code to see the reply here.",
+            "Изчаква отговор": "Awaiting reply",
+            "Има отговор": "Reply received",
+            "Поправено": "Fixed",
+            "Няма да се поправя": "Won't be fixed",
+            "Нов": "New",
+            "Покажи отговора": "Show reply",
+            "Скрий отговора": "Hide reply",
+            "Да изтрия ли този доклад от списъка на това устройство? Самият доклад остава при нас.": "Delete this report from the list on this device? The report itself stays with us.",
             "Няма връзка с облака и копирането не успя. Избери текста по-долу и го копирай ръчно.": "No connection to the cloud and copying failed. Select the text below and copy it by hand.",
             "Раздел": "Section",
             "Език": "Language",
@@ -6217,6 +6252,9 @@ function renderWaterChangeLog() {
                 }
             } catch (e) { fbReady = false; }
             if (fbReady && typeof updateSyncStatus === 'function') updateSyncStatus();
+            // Точката на „Още“ показва непрочетени отговори от локалния списък; отговорите се проверяват след старта
+            updateReplyDot();
+            if (fbReady) setTimeout(() => { checkBugReplies(); }, 4000);
         }
         document.addEventListener('DOMContentLoaded', fbInit);
 
@@ -6538,15 +6576,246 @@ function renderWaterChangeLog() {
             if (btn) btn.disabled = false;
             if (icon) icon.className = 'fa-solid fa-paper-plane mr-1.5';
             if (label) label.textContent = tr('Изпрати доклада');
-            setBugStatus('', 'warn');
-            const box = document.getElementById('bugCopyBox');
-            if (box) { box.value = ''; box.classList.add('hidden'); }
+            showBugForm();
             updateBugPreview();
             document.getElementById('reportBugModal').classList.remove('hidden');
         }
 
         function closeReportBugModal() {
             document.getElementById('reportBugModal').classList.add('hidden');
+        }
+
+        // ---------- Анонимен код на доклада и „Моите доклади“ ----------
+        // Кодът е ID на документа в bugReports (не поле), затова правилата за полетата не се променят.
+        // Азбуката няма 0/O и 1/I/L: 31 знака, 10 знака на код.
+        const BUG_CODE_ALPHABET = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
+        const BUG_CODE_LEN = 10;
+        function newBugCode() {
+            const n = BUG_CODE_ALPHABET.length;
+            const limit = Math.floor(0x100000000 / n) * n; // числата над границата се отхвърлят — без отклонение
+            const buf = new Uint32Array(1);
+            let code = '';
+            while (code.length < BUG_CODE_LEN) {
+                crypto.getRandomValues(buf);
+                if (buf[0] < limit) code += BUG_CODE_ALPHABET[buf[0] % n];
+            }
+            return code;
+        }
+
+        // Записва доклада с нов код като ID. Ако документът вече съществува, правилата отхвърлят
+        // презаписването (permission-denied) — тогава се опитва с нов код, най-много 3 пъти.
+        async function saveBugReport(fields, description) {
+            for (let attempt = 1; attempt <= 3; attempt++) {
+                const code = newBugCode();
+                try {
+                    await withBugTimeout(firebase.firestore().collection('bugReports').doc(code).set({
+                        ...fields,
+                        description: description,
+                        createdAt: firebase.firestore.FieldValue.serverTimestamp()
+                    }), BUG_SEND_TIMEOUT_MS);
+                    return code;
+                } catch (e) {
+                    if (e && e.code === 'permission-denied' && attempt < 3) continue;
+                    throw e;
+                }
+            }
+            throw new Error('no code');
+        }
+
+        // Панел с кода след успешно изпращане. Формата се скрива, панелът се показва.
+        function setBugFormVisible(on) {
+            const body = document.getElementById('bugFormBody');
+            if (body) body.classList.toggle('hidden', !on);
+            const btn = document.getElementById('submitBugBtn');
+            if (btn) btn.classList.toggle('hidden', !on);
+            if (!on) {
+                setBugStatus('', 'warn');
+                const box = document.getElementById('bugCopyBox');
+                if (box) { box.value = ''; box.classList.add('hidden'); }
+            }
+        }
+        function showBugCodePanel(code) {
+            setBugFormVisible(false);
+            document.getElementById('bugCodeText').textContent = code;
+            const lbl = document.getElementById('bugCopyCodeLabel');
+            if (lbl) lbl.textContent = tr('Копирай');
+            document.getElementById('bugCodePanel').classList.remove('hidden');
+        }
+        function showBugForm() {
+            document.getElementById('bugCodePanel').classList.add('hidden');
+            setBugFormVisible(true);
+            setBugStatus('', 'warn');
+            const box = document.getElementById('bugCopyBox');
+            if (box) { box.value = ''; box.classList.add('hidden'); }
+        }
+        async function copyBugCode() {
+            const el = document.getElementById('bugCodeText');
+            const code = el ? el.textContent : '';
+            let ok = false;
+            try {
+                if (navigator.clipboard && navigator.clipboard.writeText) { await navigator.clipboard.writeText(code); ok = true; }
+            } catch (e) { ok = false; }
+            if (ok) {
+                const lbl = document.getElementById('bugCopyCodeLabel');
+                if (lbl) lbl.textContent = tr('Копирано');
+            } else if (el) {
+                const range = document.createRange();
+                range.selectNodeContents(el);
+                const sel = window.getSelection();
+                sel.removeAllRanges(); sel.addRange(range);
+                showToast('Избери кода и го копирай ръчно.', 'warn');
+            }
+        }
+
+        // Локален списък (ключ aquaassist_my_reports): само на това устройство, без saveData/store, експорт и синхронизация.
+        const MY_REPORTS_KEY = 'aquaassist_my_reports';
+        const MY_REPORTS_MAX = 20;
+        function loadMyReports() {
+            let s = null;
+            try { s = JSON.parse(lsGet(MY_REPORTS_KEY) || 'null'); } catch (e) { s = null; }
+            if (!s || typeof s !== 'object' || !Array.isArray(s.list)) s = { list: [], checkedDay: '' };
+            return s;
+        }
+        function saveMyReports(s) { lsSet(MY_REPORTS_KEY, JSON.stringify(s)); }
+        function addMyReport(code, description) {
+            const s = loadMyReports();
+            s.list.unshift({ code: code, t: Date.now(), desc: String(description || '').slice(0, 60), status: 'pending', reply: '', fixedInVersion: '', replyAt: 0, seenAt: 0 });
+            s.list = s.list.slice(0, MY_REPORTS_MAX);
+            s.checkedDay = ''; // следващото отваряне на „Още“ проверява и новия доклад
+            saveMyReports(s);
+            updateReplyDot();
+        }
+        function deleteMyReport(code) {
+            const s = loadMyReports();
+            s.list = s.list.filter(r => r.code !== code);
+            saveMyReports(s);
+            renderMyReports();
+            updateReplyDot();
+        }
+        function markReportSeen(code) {
+            const s = loadMyReports();
+            const r = s.list.find(x => x.code === code);
+            if (r) { r.seenAt = r.replyAt || 0; saveMyReports(s); }
+        }
+        function myReportStatusLabel(r) {
+            if (r.status === 'fixed') return tr('Поправено') + (r.fixedInVersion ? ' (' + r.fixedInVersion + ')' : '');
+            if (r.status === 'wontfix') return tr('Няма да се поправя');
+            if (r.status === 'answered') return tr('Има отговор');
+            return tr('Изчаква отговор');
+        }
+        function isUnseenReply(r) { return !!r.replyAt && r.replyAt > (r.seenAt || 0); }
+        function updateReplyDot() {
+            const s = loadMyReports();
+            const dot = document.getElementById('replyDotMore');
+            if (dot) dot.classList.toggle('hidden', !s.list.some(isUnseenReply));
+        }
+
+        // Четене на отговорите: само get по код, най-много веднъж на ден, за последните 20 кода.
+        // Офлайн или грешка (напр. правилата още не са публикувани) — тихо, остава последно известното.
+        async function checkBugReplies() {
+            const s = loadMyReports();
+            const today = new Date().toDateString();
+            if (!s.list.length || s.checkedDay === today) return;
+            if (!fbReady || typeof firebase === 'undefined' || navigator.onLine === false) return;
+            let okCount = 0;
+            for (const r of s.list) {
+                try {
+                    const snap = await withBugTimeout(firebase.firestore().collection('bugReplies').doc(r.code).get(), 10000);
+                    okCount++;
+                    if (snap && snap.exists) {
+                        const d = snap.data() || {};
+                        r.status = ['answered', 'fixed', 'wontfix'].includes(d.status) ? d.status : 'answered';
+                        r.reply = String(d.text || '').slice(0, 500);
+                        r.fixedInVersion = String(d.fixedInVersion || '').slice(0, 20);
+                        const ts = d.updatedAt && typeof d.updatedAt.toMillis === 'function' ? d.updatedAt.toMillis() : (typeof d.updatedAt === 'number' ? d.updatedAt : 0);
+                        r.replyAt = ts || 1;
+                    }
+                } catch (e) { /* остава последно известното */ }
+            }
+            if (okCount > 0) s.checkedDay = today;
+            saveMyReports(s);
+            renderMyReports();
+            updateReplyDot();
+        }
+
+        // Списък „Моите доклади“. Текстовете се вписват с textContent (никога като HTML).
+        function renderMyReports() {
+            const box = document.getElementById('myReportsList');
+            if (!box) return;
+            const s = loadMyReports();
+            box.textContent = '';
+            if (!s.list.length) {
+                const p = document.createElement('p');
+                p.className = 'text-sm text-slate-400';
+                p.textContent = tr('Още нямаш изпратени доклади. Изпрати доклад от „Докладвай бъг“ — ще получиш код, с който можеш да видиш отговора тук.');
+                box.appendChild(p);
+                return;
+            }
+            s.list.forEach(r => {
+                const card = document.createElement('div');
+                card.className = 'rounded-xl border border-slate-700 bg-slate-900/60 p-3 space-y-2';
+                const top = document.createElement('div');
+                top.className = 'flex items-center justify-between gap-2';
+                const code = document.createElement('span');
+                code.className = 'font-mono text-sm font-bold text-cyan-300';
+                code.textContent = r.code;
+                const date = document.createElement('span');
+                date.className = 'text-[11px] text-slate-400';
+                date.textContent = new Date(r.t).toLocaleDateString(locale());
+                top.append(code, date);
+                const desc = document.createElement('p');
+                desc.className = 'text-xs text-slate-300 break-words';
+                desc.textContent = r.desc + (r.desc.length >= 60 ? '…' : '');
+                const mid = document.createElement('div');
+                mid.className = 'flex items-center justify-between gap-2 flex-wrap';
+                const st = document.createElement('span');
+                st.className = 'text-xs font-semibold ' + (r.status === 'pending' ? 'text-slate-400' : 'text-emerald-300');
+                st.textContent = myReportStatusLabel(r);
+                mid.appendChild(st);
+                let newMark = null;
+                if (isUnseenReply(r)) {
+                    newMark = document.createElement('span');
+                    newMark.className = 'text-[10px] font-bold text-cyan-300';
+                    newMark.textContent = tr('Нов');
+                    mid.appendChild(newMark);
+                }
+                const actions = document.createElement('div');
+                actions.className = 'flex items-center gap-3';
+                let replyBox = null;
+                if (r.reply) {
+                    replyBox = document.createElement('div');
+                    replyBox.className = 'hidden text-sm text-slate-200 break-words rounded-lg bg-slate-800 p-2';
+                    replyBox.style.whiteSpace = 'pre-wrap';
+                    replyBox.textContent = r.reply;
+                    const toggle = document.createElement('button');
+                    toggle.type = 'button';
+                    toggle.className = 'text-xs text-cyan-300 underline';
+                    toggle.textContent = tr('Покажи отговора');
+                    toggle.onclick = () => {
+                        const open = replyBox.classList.contains('hidden');
+                        replyBox.classList.toggle('hidden', !open);
+                        toggle.textContent = tr(open ? 'Скрий отговора' : 'Покажи отговора');
+                        if (open) {
+                            markReportSeen(r.code);
+                            if (newMark) newMark.remove();
+                            updateReplyDot();
+                        }
+                    };
+                    actions.appendChild(toggle);
+                }
+                const del = document.createElement('button');
+                del.type = 'button';
+                del.className = 'text-xs text-slate-400 hover:text-red-300 underline';
+                del.textContent = tr('Изтрий');
+                del.onclick = async () => {
+                    if (await showAppConfirm(tr('Да изтрия ли този доклад от списъка на това устройство? Самият доклад остава при нас.'), 'warn', 'Изтрий')) deleteMyReport(r.code);
+                };
+                actions.appendChild(del);
+                mid.appendChild(actions);
+                card.append(top, desc, mid);
+                if (replyBox) card.appendChild(replyBox);
+                box.appendChild(card);
+            });
         }
 
         // Съобщение вътре във формата: винаги видимо (за разлика от toast, който може да е под формата).
@@ -6614,24 +6883,20 @@ function renderWaterChangeLog() {
                 description
             ].join('\n');
 
-            // Успех: докладът е в облака. Формата се затваря, съобщението е видимо след това.
-            const finishSent = () => {
+            // Успех: докладът е в облака с код. Показваме кода (формата остава отворена с панел за код).
+            const finishSent = (code) => {
                 bugLastSentAt = Date.now();
-                showToast('Докладът е изпратен — благодарим! Ще го разгледаме възможно най-скоро.');
+                addMyReport(code, description);
                 setBugStatus('', 'ok');
                 resetBtn();
-                closeReportBugModal();
+                showBugCodePanel(code);
             };
 
-            // Основен път: изпращане в Firestore (с таймаут).
+            // Основен път: изпращане в Firestore с код като ID на документа (с таймаут).
             if (fbReady && typeof firebase !== 'undefined' && navigator.onLine !== false) {
                 try {
-                    await withBugTimeout(firebase.firestore().collection('bugReports').add({
-                        ...fields,
-                        description: description,
-                        createdAt: firebase.firestore.FieldValue.serverTimestamp()
-                    }), BUG_SEND_TIMEOUT_MS);
-                    finishSent();
+                    const code = await saveBugReport(fields, description);
+                    finishSent(code);
                     return;
                 } catch (e) {
                     console.error('submitBugReport Firestore грешка:', e);
@@ -6996,6 +7261,8 @@ function renderWaterChangeLog() {
             document.getElementById('fabMenu').classList.remove('flex');
             document.getElementById('fabIcon').style.transform = 'rotate(0deg)';
             window.scrollTo({ top: 0, behavior: 'auto' });
+            // „Още“: показваме локалния списък и проверяваме отговорите (най-много веднъж на ден)
+            if (name === 'more') { renderMyReports(); checkBugReplies(); }
         }
 
         // ---------- Моментен статус (мини-карти на живо, мигат при отклонение) ----------

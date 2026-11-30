@@ -37,8 +37,22 @@ const out = {};
 // Имитация на Firestore и на клипборда (записват в страницата, нищо не излиза навън)
 const stubInit = () => {
   window.__sent = [];
+  // Документът се записва с ID = кода (doc(code).set). __rejectSets: първите N записа се отхвърлят (сблъсък).
+  // __replies: имитация на колекцията bugReplies (get по код). __getFail: имитация на липсващи правила.
+  window.__ids = []; window.__rejectSets = 0; window.__setCalls = 0; window.__gets = 0; window.__replies = {}; window.__getFail = false;
   window.firebase = {
-    firestore: Object.assign(() => ({ collection: () => ({ add: async (d) => { window.__sent.push(d); return {}; } }) }),
+    firestore: Object.assign(() => ({ collection: (name) => ({ doc: (id) => (name === 'bugReplies' ? {
+      get: async () => {
+        window.__gets++;
+        if (window.__getFail) { const e = new Error('Missing or insufficient permissions.'); e.code = 'permission-denied'; throw e; }
+        const r = window.__replies[id];
+        return r ? { exists: true, data: () => r } : { exists: false };
+      } } : {
+      set: async (d) => {
+        window.__setCalls++;
+        if (window.__rejectSets > 0) { window.__rejectSets--; const e = new Error('Missing or insufficient permissions.'); e.code = 'permission-denied'; throw e; }
+        window.__sent.push(d); window.__ids.push(id); return {};
+      } }) }) }),
       { FieldValue: { serverTimestamp: () => '__SERVER_TS__' } })
   };
   try {
@@ -58,7 +72,7 @@ async function newPage(browser, { lang = 'bg', legacyKeys = false, offline = fal
     localStorage.setItem('aquaAssistantState_v2', JSON.stringify(st));
     localStorage.setItem('aquaAssistantHasData_v1', '1');
     localStorage.setItem('aquaAssistLang', l);
-    localStorage.setItem('aquaAssistSeenVersion', '3.6.105');
+    localStorage.setItem('aquaAssistSeenVersion', '3.6.107');
     localStorage.setItem('aquaAssistSyncCode', sync);
     localStorage.setItem('aquassist_volume_unit', volume);
     localStorage.setItem('aquaassist_temp_unit', temp);
@@ -124,7 +138,7 @@ const sentDoc = (p, i = 0) => p.evaluate((i) => window.__sent[i] ? JSON.parse(JS
     out.doc_valid = doc;
     const allowed = ['description', 'section', 'appVersion', 'lang', 'osFamily', 'browserFamily', 'createdAt'];
     check(JSON.stringify(Object.keys(doc).sort()) === JSON.stringify(allowed.slice().sort()), 'неочаквани полета в документа: ' + Object.keys(doc).join(','));
-    check(doc.appVersion === '3.6.105' && doc.lang === 'bg' && doc.section === 'Aquarium', 'грешна версия/език/раздел');
+    check(doc.appVersion === '3.6.107' && doc.lang === 'bg' && doc.section === 'Aquarium', 'грешна версия/език/раздел');
     check(doc.createdAt === '__SERVER_TS__', 'времето не е от сървъра');
     const json = JSON.stringify(doc);
     for (const bad of [SECRET_NAME, SECRET_SYNC, SECRET_NAME_INPUT, SECRET_EMAIL, 'syncCode', 'reporterName', 'reporterEmail', 'userAgent']) {
@@ -299,7 +313,7 @@ const sentDoc = (p, i = 0) => p.evaluate((i) => window.__sent[i] ? JSON.parse(JS
     const p = await ctx.newPage();
     await p.route(/gstatic|googleapis|cdnjs|cloudflareinsights/, r => r.abort());
     await p.goto(BASE);
-    await p.evaluate((st) => { localStorage.clear(); localStorage.setItem('aquaAssistantState_v2', JSON.stringify(st)); localStorage.setItem('aquaAssistantHasData_v1', '1'); localStorage.setItem('aquaAssistLang', 'bg'); localStorage.setItem('aquaAssistSeenVersion', '3.6.105'); }, state);
+    await p.evaluate((st) => { localStorage.clear(); localStorage.setItem('aquaAssistantState_v2', JSON.stringify(st)); localStorage.setItem('aquaAssistantHasData_v1', '1'); localStorage.setItem('aquaAssistLang', 'bg'); localStorage.setItem('aquaAssistSeenVersion', '3.6.107'); }, state);
     await p.reload(); await p.waitForFunction(() => typeof switchTab === 'function'); await p.waitForTimeout(250);
     await p.evaluate(() => { fbReady = true; });
     await openAndFill(p, { section: 'More', text: 'Непознат браузър за проверка' });
@@ -321,10 +335,12 @@ const sentDoc = (p, i = 0) => p.evaluate((i) => window.__sent[i] ? JSON.parse(JS
   });
   function stubHang(mode) {
     window.__sent = []; window.__clip = '';
-    window.firebase = { firestore: Object.assign(() => ({ collection: () => ({ add: (d) => {
+    window.__ids = []; window.__replies = {}; window.__gets = 0;
+    window.firebase = { firestore: Object.assign(() => ({ collection: () => ({ doc: (id) => ({ set: (d) => {
       if (mode === 'hang') return new Promise(() => {});
       if (mode === 'reject') { const e = new Error('Missing or insufficient permissions.'); e.code = 'permission-denied'; return Promise.reject(e); }
-      window.__sent.push(d); return Promise.resolve({}); } }) }), { FieldValue: { serverTimestamp: () => 'TS' } }) };
+      window.__sent.push(d); window.__ids.push(id); return Promise.resolve({}); },
+      get: async () => ({ exists: false }) }) }) }), { FieldValue: { serverTimestamp: () => 'TS' } }) };
     try { Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText: async (t) => { if (window.__clipFail) throw new Error('denied'); window.__clip = t; } } }); } catch (e) {}
   }
   async function openHang(mode) {
@@ -333,7 +349,7 @@ const sentDoc = (p, i = 0) => p.evaluate((i) => window.__sent[i] ? JSON.parse(JS
     const p = await ctx.newPage();
     await p.route(/gstatic|googleapis|cdnjs|cloudflareinsights/, r => r.abort());
     await p.goto(BASE);
-    await p.evaluate((st) => { localStorage.clear(); localStorage.setItem('aquaAssistantState_v2', JSON.stringify(st)); localStorage.setItem('aquaAssistantHasData_v1', '1'); localStorage.setItem('aquaAssistLang', 'bg'); localStorage.setItem('aquaAssistSeenVersion', '3.6.105'); }, state);
+    await p.evaluate((st) => { localStorage.clear(); localStorage.setItem('aquaAssistantState_v2', JSON.stringify(st)); localStorage.setItem('aquaAssistantHasData_v1', '1'); localStorage.setItem('aquaAssistLang', 'bg'); localStorage.setItem('aquaAssistSeenVersion', '3.6.107'); }, state);
     await p.reload(); await p.waitForFunction(() => typeof switchTab === 'function');
     await p.waitForFunction(() => !document.getElementById('splashScreen'), null, { timeout: 20000 });
     await p.evaluate(() => { fbReady = true; });
@@ -376,6 +392,123 @@ const sentDoc = (p, i = 0) => p.evaluate((i) => window.__sent[i] ? JSON.parse(JS
     out.manual_copy = { box, status: v };
     check(box.shown && box.value.includes('Ръчно копиране за проверка') && box.value.includes('Section: Home'), 'полето за ръчно копиране не показва доклада');
     check(v.visible && /ръчно/.test(v.text), 'съобщението за ръчно копиране не е видимо');
+    await ctx.close();
+  }
+
+  // ---------- 11. Анонимен код, „Моите доклади“, отговори, лимит 20, липсващи правила ----------
+  const CODE_RE = /^[ABCDEFGHJKMNPQRSTUVWXYZ23456789]{10}$/;
+  const myReports = (p) => p.evaluate(() => { try { return JSON.parse(localStorage.getItem('aquaassist_my_reports') || 'null'); } catch (e) { return null; } });
+  const codeText = (p) => p.evaluate(() => document.getElementById('bugCodeText').textContent);
+  const panelShown = (p) => p.evaluate(() => !document.getElementById('bugCodePanel').classList.contains('hidden') && document.getElementById('bugFormBody').classList.contains('hidden'));
+  {
+    const { ctx, p, errs } = await newPage(browser, { lang: 'bg' });
+    await openAndFill(p, { section: 'Aquarium', text: 'Код на доклада за проверка' });
+    await submit(p);
+    const code = await codeText(p);
+    out.code_first = code;
+    check(CODE_RE.test(code), 'кодът не е 10 знака от азбуката: ' + code);
+    check(await panelShown(p), 'след успешно изпращане панелът с кода не е видим');
+    const ids = await p.evaluate(() => window.__ids.slice());
+    check(ids.length === 1 && ids[0] === code, 'ID на документа не е кодът: ' + JSON.stringify(ids));
+    const doc = await sentDoc(p, 0);
+    out.doc_with_code = doc;
+    check(!('code' in doc) && !JSON.stringify(doc).includes(code), 'кодът е записан като поле');
+    const mine = await myReports(p);
+    out.my_reports_after_send = mine;
+    check(mine && mine.list.length === 1 && mine.list[0].code === code && mine.list[0].status === 'pending', 'локалният списък не съдържа доклада');
+    const st = await p.evaluate(() => localStorage.getItem('aquaAssistantState_v2') || '');
+    check(!st.includes('aquaassist_my_reports') && !st.includes(code), 'кодът/списъкът попадна в данните на аквариумите');
+    // Копиране
+    await p.click('#bugCopyCodeBtn'); await p.waitForTimeout(150);
+    const clip = await p.evaluate(() => window.__clip || '');
+    check(clip === code, 'копирането не записва кода: ' + clip);
+    // Сблъсък: първите два записа се отхвърлят → третият код минава
+    await p.evaluate(() => { window.__rejectSets = 2; window.__setCalls = 0; bugLastSentAt = 0; });
+    await openAndFill(p, { section: 'History', text: 'Втори доклад със сблъсък' });
+    await submit(p);
+    const code2 = await codeText(p);
+    const calls = await p.evaluate(() => window.__setCalls);
+    out.collision = { code2, calls };
+    check(calls === 3 && CODE_RE.test(code2) && code2 !== code, 'сблъсъкът не е обработен с нов код (опити: ' + calls + ')');
+    check(errs.length === 0, 'JS грешки: ' + errs.join(' | '));
+    // „Още → Моите доклади“ без отговор
+    await p.evaluate(() => switchTab('more')); await p.waitForTimeout(300);
+    const list = await p.evaluate(() => [...document.querySelectorAll('#myReportsList > div')].map(c => ({ code: c.querySelector('.font-mono').textContent, status: c.querySelector('.font-semibold').textContent })));
+    out.more_no_reply = list;
+    check(list.length === 2 && list.every(x => /Изчаква отговор/.test(x.status)), 'без отговор статусът не е „Изчаква отговор“: ' + JSON.stringify(list));
+    // Отговор от „админа“ (имитация на Firebase Console), проверка веднъж на ден
+    await p.evaluate((c) => { window.__replies[c] = { status: 'fixed', text: 'Поправено е. <b>Благодарим</b>!', fixedInVersion: '3.6.110', updatedAt: { toMillis: () => 1700000000000 } }; }, code);
+    await p.evaluate(() => { const s = loadMyReports(); s.checkedDay = ''; saveMyReports(s); });
+    const getsBefore = await p.evaluate(() => window.__gets);
+    await p.evaluate(() => switchTab('aquarium')); await p.evaluate(() => switchTab('more')); await p.waitForTimeout(400);
+    const dot = await p.evaluate(() => !document.getElementById('replyDotMore').classList.contains('hidden'));
+    const card = await p.evaluate((c) => { const el = [...document.querySelectorAll('#myReportsList > div')].find(x => x.querySelector('.font-mono').textContent === c); return el ? { status: el.querySelector('.font-semibold').textContent, isNew: /Нов/.test(el.textContent), html: el.innerHTML.includes('<b>') } : null; }, code);
+    out.with_reply = { dot, card };
+    check(dot, 'точката на „Още“ не се показва при нов отговор');
+    check(card && /Поправено/.test(card.status) && /3\.6\.110/.test(card.status), 'статусът на отговора не е „Поправено (3.6.110)“: ' + JSON.stringify(card));
+    check(card && card.isNew, 'липсва маркер „Нов“');
+    check(card && !card.html, 'текстът на отговора е вписан като HTML');
+    // Разгъване: текстът е обикновен текст, маркерът „Нов“ и точката изчезват
+    await p.evaluate((c) => { const el = [...document.querySelectorAll('#myReportsList > div')].find(x => x.querySelector('.font-mono').textContent === c); el.querySelector('button').click(); }, code);
+    await p.waitForTimeout(150);
+    const shown = await p.evaluate((c) => { const el = [...document.querySelectorAll('#myReportsList > div')].find(x => x.querySelector('.font-mono').textContent === c); const rb = el.querySelector('.whitespace-pre-wrap') || el.querySelector('div.break-words:not(.font-mono)'); return { text: rb ? rb.textContent : '', hidden: rb ? rb.classList.contains('hidden') : true }; }, code);
+    out.reply_text = shown;
+    check(shown.text === 'Поправено е. <b>Благодарим</b>!' && !shown.hidden, 'текстът на отговора не е показан точно като текст: ' + JSON.stringify(shown));
+    check(await p.evaluate(() => document.getElementById('replyDotMore').classList.contains('hidden')), 'точката не изчезна след прочитане');
+    // Веднъж на ден: при нова отваряне няма нови четения
+    const getsAfter = await p.evaluate(() => window.__gets);
+    await p.evaluate(() => switchTab('aquarium')); await p.evaluate(() => switchTab('more')); await p.waitForTimeout(300);
+    const getsAgain = await p.evaluate(() => window.__gets);
+    out.gets = { before: getsBefore, after: getsAfter, again: getsAgain };
+    check(getsAgain === getsAfter && getsAfter > getsBefore, 'отговорите се четат повече от веднъж на ден');
+    // Празно състояние и изтриване
+    await p.evaluate(() => { const s = loadMyReports(); s.list = []; saveMyReports(s); renderMyReports(); });
+    const empty = await p.evaluate(() => document.getElementById('myReportsList').textContent);
+    out.empty_state = empty;
+    check(/Още нямаш изпратени доклади/.test(empty), 'липсва празното състояние');
+    await ctx.close();
+  }
+  {
+    // Липсващи правила за bugReplies: тихо, без грешка; показва се последно известното
+    const { ctx, p, errs } = await newPage(browser, { lang: 'bg' });
+    await p.evaluate(() => { window.__getFail = true; const s = loadMyReports(); s.list = [{ code: 'ABCDEFGH23', t: Date.now(), desc: 'Стар доклад', status: 'answered', reply: 'Стар отговор', fixedInVersion: '', replyAt: 5, seenAt: 5 }]; s.checkedDay = ''; saveMyReports(s); });
+    await p.evaluate(() => switchTab('more')); await p.waitForTimeout(400);
+    await p.waitForTimeout(4500); // стартовата проверка (4 с)
+    const txt = await p.evaluate(() => document.getElementById('myReportsList').textContent);
+    out.no_rules = { text: txt.slice(0, 120), errs };
+    check(/ABCDEFGH23/.test(txt) && /Има отговор/.test(txt), 'при липсващи правила не е показано последно известното');
+    check(errs.length === 0, 'при липсващи правила има грешка: ' + errs.join(' | '));
+    await ctx.close();
+  }
+  {
+    // Лимит 20 записа, най-новият първи
+    const { ctx, p } = await newPage(browser, { lang: 'bg' });
+    await p.evaluate(() => { for (let i = 0; i < 22; i++) addMyReport('CODE' + String(i).padStart(3, '0'), 'Запис ' + i); });
+    const mine = await myReports(p);
+    out.cap = { length: mine.list.length, first: mine.list[0].code, last: mine.list[mine.list.length - 1].code };
+    check(mine.list.length === 20, 'лимитът 20 не работи: ' + mine.list.length);
+    check(mine.list[0].code === 'CODE021', 'най-новият запис не е първи: ' + mine.list[0].code);
+    check(mine.list[19].code === 'CODE002', 'най-старите записи не са изрязани правилно: ' + mine.list[19].code);
+    await ctx.close();
+  }
+  {
+    // Английски
+    const { ctx, p, errs } = await newPage(browser, { lang: 'en' });
+    await p.evaluate(() => switchTab('more')); await p.waitForTimeout(300);
+    const h = await p.evaluate(() => [...document.querySelectorAll('#secMyReports h2')].map(x => x.textContent.trim()));
+    out.en_heading = h;
+    check(h.includes('My reports'), 'английското заглавие липсва: ' + h.join(' | '));
+    check(errs.length === 0, 'EN JS грешки: ' + errs.join(' | '));
+    await ctx.close();
+  }
+  for (const w of [320, 360, 412]) {
+    const { ctx, p } = await newPage(browser, { lang: 'bg' });
+    await p.evaluate(() => { addMyReport('ABCDEFGH23', 'Дълъг текст на доклада за проверка на ширината на екрана и пренасянето на редовете'); });
+    await p.setViewportSize({ width: w, height: 800 });
+    await p.evaluate(() => switchTab('more')); await p.waitForTimeout(300);
+    const over = await p.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+    out['more_width_' + w] = over;
+    check(over <= 0, `Още ${w}px: хоризонтално превъртане ${over}`);
     await ctx.close();
   }
 
