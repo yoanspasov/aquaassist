@@ -40,7 +40,7 @@ async function open(browser, { lang = 'bg', volume = 'L', tank, width = 412 }) {
     localStorage.setItem('aquaAssistantState_v2', JSON.stringify(st));
     localStorage.setItem('aquaAssistantHasData_v1', '1');
     localStorage.setItem('aquaAssistLang', l);
-    localStorage.setItem('aquaAssistSeenVersion', '3.6.108');
+    localStorage.setItem('aquaAssistSeenVersion', '3.6.109');
     localStorage.setItem('aquassist_volume_unit', u);
   }, [{ schemaVersion: 1, theme: 'ocean', active: 0, tanks: [tank] }, lang, volume]);
   await p.reload();

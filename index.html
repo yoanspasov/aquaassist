@@ -1338,6 +1338,15 @@
         <!-- Плаващ бутон за бързи действия (FAB) — само на мобилен -->
     <div id="fabWrap" class="md:hidden fixed right-4 z-40 flex flex-col items-end" style="bottom: max(1rem, env(safe-area-inset-bottom));">
         <div id="fabMenu" class="hidden flex-col items-end gap-2 mb-3">
+            <!-- Действия за таб „Аквариум“ (показват се само там) -->
+            <button data-fab-tabs="aquarium" onclick="fabGo('tankEdit')" class="flex items-center gap-2 bg-slate-800/95 border border-white/10 backdrop-blur-md text-sm text-slate-100 px-3.5 py-2 rounded-full shadow-lg active:scale-95 transition-all duration-200"><i class="fa-solid fa-pen-to-square text-cyan-400"></i><span data-i18n>Редакция на аквариума</span></button>
+            <button data-fab-tabs="aquarium" onclick="fabGo('water')" class="flex items-center gap-2 bg-slate-800/95 border border-white/10 backdrop-blur-md text-sm text-slate-100 px-3.5 py-2 rounded-full shadow-lg active:scale-95 transition-all duration-200"><i class="fa-solid fa-droplet text-cyan-400"></i><span data-i18n>Смяна на вода</span></button>
+            <button data-fab-tabs="aquarium" onclick="fabGo('params')" class="flex items-center gap-2 bg-slate-800/95 border border-white/10 backdrop-blur-md text-sm text-slate-100 px-3.5 py-2 rounded-full shadow-lg active:scale-95 transition-all duration-200"><i class="fa-solid fa-flask text-cyan-400"></i><span data-i18n>Ново измерване</span></button>
+            <button data-fab-tabs="aquarium" onclick="fabGo('add')" class="flex items-center gap-2 bg-slate-800/95 border border-white/10 backdrop-blur-md text-sm text-slate-100 px-3.5 py-2 rounded-full shadow-lg active:scale-95 transition-all duration-200"><i class="fa-solid fa-fish text-cyan-400"></i><span data-i18n>Добави риба или растение</span></button>
+            <!-- Действия за таб „Още“ (показват се само там) -->
+            <button data-fab-tabs="more" onclick="fabGo('note')" class="flex items-center gap-2 bg-slate-800/95 border border-white/10 backdrop-blur-md text-sm text-slate-100 px-3.5 py-2 rounded-full shadow-lg active:scale-95 transition-all duration-200"><i class="fa-solid fa-note-sticky text-cyan-400"></i><span data-i18n>Нова бележка</span></button>
+            <button data-fab-tabs="more" onclick="fabGo('bug')" class="flex items-center gap-2 bg-slate-800/95 border border-white/10 backdrop-blur-md text-sm text-slate-100 px-3.5 py-2 rounded-full shadow-lg active:scale-95 transition-all duration-200"><i class="fa-solid fa-bug text-cyan-400"></i><span data-i18n>Докладвай проблем</span></button>
+            <button data-fab-tabs="more" onclick="fabGo('myReports')" class="flex items-center gap-2 bg-slate-800/95 border border-white/10 backdrop-blur-md text-sm text-slate-100 px-3.5 py-2 rounded-full shadow-lg active:scale-95 transition-all duration-200"><i class="fa-solid fa-inbox text-cyan-400"></i><span data-i18n>Моите доклади</span></button>
             <button onclick="fabGo('add')" class="flex items-center gap-2 bg-slate-800/95 border border-white/10 backdrop-blur-md text-sm text-slate-100 px-3.5 py-2 rounded-full shadow-lg active:scale-95 transition-all duration-200"><i class="fa-solid fa-fish text-cyan-400"></i><span data-i18n>Добави обитател</span></button>
             <button onclick="fabGo('water')" class="flex items-center gap-2 bg-slate-800/95 border border-white/10 backdrop-blur-md text-sm text-slate-100 px-3.5 py-2 rounded-full shadow-lg active:scale-95 transition-all duration-200"><i class="fa-solid fa-droplet text-cyan-400"></i><span data-i18n>Отчети смяна на вода</span></button>
             <button onclick="fabGo('params')" class="flex items-center gap-2 bg-slate-800/95 border border-white/10 backdrop-blur-md text-sm text-slate-100 px-3.5 py-2 rounded-full shadow-lg active:scale-95 transition-all duration-200"><i class="fa-solid fa-flask text-cyan-400"></i><span data-i18n>Запиши параметри</span></button>
@@ -1795,11 +1804,16 @@
 
         let myFishList = [];
         const DAY_MS = 24 * 60 * 60 * 1000;
-        const APP_VERSION = "3.6.108";
+        const APP_VERSION = "3.6.109";
 
         // История на промените - най-новото най-отгоре. Показва се само откъслекът, който потребителят пропуска.
         // items = български текст, items_en = английски превод (показва се според избрания език).
         const CHANGELOG = [
+            { v: "3.6.109", items: [
+                "Плаващият бутон „+“ на „Аквариум“ и „Още“ отваря меню с действия, като на останалите табове: Редакция на аквариума, Смяна на вода, Ново измерване, Добави риба или растение; Нова бележка, Докладвай проблем, Моите доклади. В настройките бутонът за литри пише „L“"
+            ], items_en: [
+                "The floating \"+\" button on \"Aquarium\" and \"More\" now opens a menu of actions, like on the other tabs: Edit aquarium, Water change, New measurement, Add a fish or plant; New note, Report a problem, My reports. In settings the liters button shows \"L\""
+            ] },
             { v: "3.6.108", items: [
                 "Плаващият бутон „+“ отново работи на „Аквариум“ (отваря редакцията на параметрите) и на „Още“ (отваря формата за разход)"
             ], items_en: [
@@ -5252,6 +5266,10 @@ function renderWaterChangeLog() {
             "Копирано": "Copied",
             "Избери кода и го копирай ръчно.": "Select the code and copy it by hand.",
             "Моите доклади": "My reports",
+            "Редакция на аквариума": "Edit aquarium",
+            "Ново измерване": "New measurement",
+            "Нова бележка": "New note",
+            "Докладвай проблем": "Report a problem",
             "Отговорите се проверяват най-много веднъж на ден. Новите отговори са отбелязани с точка на „Още“.": "Replies are checked at most once a day. New replies are marked with a dot on More.",
             "Още нямаш изпратени доклади. Изпрати доклад от „Докладвай бъг“ — ще получиш код, с който можеш да видиш отговора тук.": "You have no reports yet. Send a report from \"Report a bug\" — you will get a code to see the reply here.",
             "Изчаква отговор": "Awaiting reply",
@@ -5888,7 +5906,7 @@ function renderWaterChangeLog() {
             // Ред 1: температура (°C / °F), ред 2: обем (Л / gal) — колоните са подравнени
             const btn = (u, text) => `<button onclick="setTempUnit('${u}')" class="${b}${tempUnit === u ? on : off}">${text}</button>`;
             const vbtn = (u, text) => `<button onclick="setVolumeUnit('${u}')" class="${b}${volumeUnit === u ? on : off}">${text}</button>`;
-            box.innerHTML = btn('C', '°C') + btn('F', '°F') + vbtn('L', tr('Л')) + vbtn('gal', 'gal');
+            box.innerHTML = btn('C', '°C') + btn('F', '°F') + vbtn('L', 'L') + vbtn('gal', 'gal');
             // Етикети, които зависят от мерната единица за обем
             const aqLabel = document.getElementById('aqLitersLabel');
             if (aqLabel) aqLabel.textContent = tr(volumeUnit === 'gal' ? 'Обем (gal):' : 'Обем (л):');
@@ -7334,17 +7352,20 @@ function renderWaterChangeLog() {
 
         // ---------- Плаващ бутон (FAB) — контекстен спрямо активния таб ----------
         function toggleFab(force) {
-            // На „Аквариум“ и „Още“ бутонът е пряк път: изпълнява действието директно (без меню).
-            // Ползва fabRunAction, а не fabGo, за да няма безкрайно повикване между toggleFab и fabGo.
-            if (currentTab === 'aquarium') { fabRunAction('params'); return; }
-            if (currentTab === 'more') { fabRunAction('expense'); return; }
+            // Бутонът винаги отваря меню. Кои действия се виждат зависи от таба:
+            // с data-fab-tabs — само на посочените табове; без него — както досега
+            // (на „Аквариум“ и „Още“ — нито едно, на „История“ — само Бележка и Смяна на вода).
             const menu = document.getElementById('fabMenu');
             const items = Array.from(menu.children);
-            if (currentTab === 'history') {
-                items.forEach(el => el.classList.toggle('hidden', !/fabGo\('(note|water)'\)/.test(el.getAttribute('onclick') || '')));
-            } else {
-                items.forEach(el => el.classList.remove('hidden'));
-            }
+            items.forEach(el => {
+                const tabs = (el.dataset.fabTabs || '').split(' ').filter(Boolean);
+                let show;
+                if (tabs.length) show = tabs.includes(currentTab);
+                else if (currentTab === 'aquarium' || currentTab === 'more') show = false;
+                else if (currentTab === 'history') show = /fabGo\('(note|water)'\)/.test(el.getAttribute('onclick') || '');
+                else show = true;
+                el.classList.toggle('hidden', !show);
+            });
             const open = typeof force === 'boolean' ? force : menu.classList.contains('hidden');
             menu.classList.toggle('hidden', !open);
             menu.classList.toggle('flex', open);
@@ -7358,7 +7379,7 @@ function renderWaterChangeLog() {
 
         // Самото действие: смяна на таб и скрол до секцията (с фокус). Не вика toggleFab.
         function fabRunAction(kind) {
-            const tabFor = { add: 'add', water: 'home', params: 'aquarium', note: 'more', expense: 'more' };
+            const tabFor = { add: 'add', water: 'home', params: 'aquarium', note: 'more', expense: 'more', myReports: 'more' };
             if (tabFor[kind] && currentTab !== tabFor[kind]) switchTab(tabFor[kind]);
             const go = (id, focusId) => {
                 setTimeout(() => {
@@ -7373,6 +7394,9 @@ function renderWaterChangeLog() {
             else if (kind === 'note') go('timelineNote', 'timelineNote');
             else if (kind === 'expense') go('expenseDesc', 'expenseDesc');
             else if (kind === 'diagnosis') openDiagnosisModal();
+            else if (kind === 'tankEdit') renameTank();
+            else if (kind === 'bug') openReportBugModal();
+            else if (kind === 'myReports') go('secMyReports');
         }
 
         // Красив модален прозорец вместо грозния вграден alert() на браузъра —
