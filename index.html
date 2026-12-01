@@ -1795,11 +1795,16 @@
 
         let myFishList = [];
         const DAY_MS = 24 * 60 * 60 * 1000;
-        const APP_VERSION = "3.6.107";
+        const APP_VERSION = "3.6.108";
 
         // История на промените - най-новото най-отгоре. Показва се само откъслекът, който потребителят пропуска.
         // items = български текст, items_en = английски превод (показва се според избрания език).
         const CHANGELOG = [
+            { v: "3.6.108", items: [
+                "Плаващият бутон „+“ отново работи на „Аквариум“ (отваря редакцията на параметрите) и на „Още“ (отваря формата за разход)"
+            ], items_en: [
+                "The floating \"+\" button works again on \"Aquarium\" (opens the parameter editor) and on \"More\" (opens the expense form)"
+            ] },
             { v: "3.6.107", items: [
                 "Анонимни отговори на докладите: след успешно изпращане получаваш код (запази го). В „Още → Моите доклади“ виждаш статуса и отговора, без име и имейл. Отговорите се проверяват най-много веднъж на ден"
             ], items_en: [
@@ -7329,8 +7334,10 @@ function renderWaterChangeLog() {
 
         // ---------- Плаващ бутон (FAB) — контекстен спрямо активния таб ----------
         function toggleFab(force) {
-            if (currentTab === 'aquarium') { fabGo('params'); return; }
-            if (currentTab === 'more') { fabGo('expense'); return; }
+            // На „Аквариум“ и „Още“ бутонът е пряк път: изпълнява действието директно (без меню).
+            // Ползва fabRunAction, а не fabGo, за да няма безкрайно повикване между toggleFab и fabGo.
+            if (currentTab === 'aquarium') { fabRunAction('params'); return; }
+            if (currentTab === 'more') { fabRunAction('expense'); return; }
             const menu = document.getElementById('fabMenu');
             const items = Array.from(menu.children);
             if (currentTab === 'history') {
@@ -7346,6 +7353,11 @@ function renderWaterChangeLog() {
 
         function fabGo(kind) {
             toggleFab(false);
+            fabRunAction(kind);
+        }
+
+        // Самото действие: смяна на таб и скрол до секцията (с фокус). Не вика toggleFab.
+        function fabRunAction(kind) {
             const tabFor = { add: 'add', water: 'home', params: 'aquarium', note: 'more', expense: 'more' };
             if (tabFor[kind] && currentTab !== tabFor[kind]) switchTab(tabFor[kind]);
             const go = (id, focusId) => {
