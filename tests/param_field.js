@@ -35,7 +35,7 @@ async function open(browser, { mobile = false, tankO = {}, tempUnit = 'C' } = {}
     localStorage.setItem('aquaAssistantState_v2', JSON.stringify(st));
     localStorage.setItem('aquaAssistantHasData_v1', '1');
     localStorage.setItem('aquaAssistLang', 'bg');
-    localStorage.setItem('aquaAssistSeenVersion', '3.6.110');
+    localStorage.setItem('aquaAssistSeenVersion', '3.6.112');
     localStorage.setItem('aquaassist_temp_unit', u);
   }, [{ schemaVersion: 1, theme: 'ocean', active: 0, tanks: [tank(tankO)] }, tempUnit]);
   await p.reload();

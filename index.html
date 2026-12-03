@@ -563,7 +563,7 @@
                 <span class="flex items-center gap-2"><svg style="width:16px;height:16px;display:block;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" class="w-4 h-4"><path d="M6 8a6 6 0 0 1 12 0c0 5 2 6 2 6H4s2-1 2-6z"/><path d="M10 20a2 2 0 0 0 4 0"/></svg><span data-i18n>Известия</span></span>
                 <span id="notifyStatusLabel" class="text-[10px]">Включи</span>
             </button>
-            <p class="text-[10px] text-slate-500 leading-snug" data-i18n>Известията са напомняния за смяна на водата, високи нитрати и дозиране. Браузърът ги показва само докато приложението е отворено. Не са push известия: когато приложението е затворено, не получаваш известие. На телефон може да не се показват.</p>
+            <p class="text-[10px] text-slate-500 leading-snug" data-i18n>Известията са напомняния за аквариума. Браузърът ги показва само докато приложението е отворено. Не са push известия: когато приложението е затворено, не получаваш известие. На телефон може да не се показват.</p>
             <button id="installBtn" onclick="installApp()" data-i18n-title title="Инсталирай приложението"class="hidden w-full flex items-center justify-center gap-2 bg-cyan-700 hover:bg-cyan-600 text-xs rounded-lg px-3 py-2.5 border border-cyan-600 text-white transition-all duration-200" aria-label="Инсталирай приложението">
                 <svg style="width:16px;height:16px;display:block;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" class="w-4 h-4"><rect x="7" y="2" width="10" height="20" rx="2"/><path d="M11 18h2"/></svg><span data-i18n>Инсталирай приложението</span>
             </button>
@@ -1805,11 +1805,16 @@
 
         let myFishList = [];
         const DAY_MS = 24 * 60 * 60 * 1000;
-        const APP_VERSION = "3.6.111";
+        const APP_VERSION = "3.6.112";
 
         // История на промените - най-новото най-отгоре. Показва се само откъслекът, който потребителят пропуска.
         // items = български текст, items_en = английски превод (показва се според избрания език).
         const CHANGELOG = [
+            { v: "3.6.112", items: [
+                "Пояснението под „Известия“ в настройките е обобщено: известията са напомняния за аквариума"
+            ], items_en: [
+                "The note under \"Notifications\" in settings is simplified: notifications are reminders about your aquarium"
+            ] },
             { v: "3.6.111", items: [
                 "В настройките, под „Известия“, е добавено пояснение: известията са напомняния, които се показват само докато приложението е отворено, и не са push известия"
             ], items_en: [
@@ -5551,7 +5556,7 @@ function renderWaterChangeLog() {
             "Трябва да остане поне един аквариум": "At least one aquarium must remain",
             "Приложението вече е инсталирано или браузърът не поддържа инсталиране.": "The app is already installed or the browser doesn't support installation.",
             "Браузърът не поддържа известия.": "The browser doesn't support notifications.",
-            "Известията са напомняния за смяна на водата, високи нитрати и дозиране. Браузърът ги показва само докато приложението е отворено. Не са push известия: когато приложението е затворено, не получаваш известие. На телефон може да не се показват.": "Notifications are reminders about water changes, high nitrates and dosing. The browser shows them only while the app is open. They are not push notifications: when the app is closed, you get no notification. On a phone they may not be shown.",
+            "Известията са напомняния за аквариума. Браузърът ги показва само докато приложението е отворено. Не са push известия: когато приложението е затворено, не получаваш известие. На телефон може да не се показват.": "Notifications are reminders about your aquarium. The browser shows them only while the app is open. They are not push notifications: when the app is closed, you get no notification. On a phone they may not be shown.",
             "Известията са отказани от браузъра.":"Notifications were denied by the browser.",
             "Време е за смяна на водата в аквариум „": "Time for a water change in aquarium \u201e",
             "Нитратите са високи": "Nitrates are high",

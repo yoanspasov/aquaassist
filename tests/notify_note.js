@@ -7,8 +7,8 @@ const CT = { '.html': 'text/html; charset=utf-8', '.css': 'text/css', '.js': 'ap
 const srv = http.createServer((req, res) => { let p = decodeURIComponent(req.url.split('?')[0]); if (p === '/') p = '/index.html';
   fs.readFile(path.join(DIR, p), (e, d) => { if (e) { res.writeHead(404); return res.end(); } res.writeHead(200, { 'Content-Type': CT[path.extname(p)] || 'application/octet-stream' }); res.end(d); }); }).listen(PORT);
 const fail = []; const check = (c, m) => { if (!c) fail.push(m); }; const out = {};
-const BG = 'Известията са напомняния за смяна на водата, високи нитрати и дозиране. Браузърът ги показва само докато приложението е отворено. Не са push известия: когато приложението е затворено, не получаваш известие. На телефон може да не се показват.';
-const EN = 'Notifications are reminders about water changes, high nitrates and dosing. The browser shows them only while the app is open. They are not push notifications: when the app is closed, you get no notification. On a phone they may not be shown.';
+const BG = 'Известията са напомняния за аквариума. Браузърът ги показва само докато приложението е отворено. Не са push известия: когато приложението е затворено, не получаваш известие. На телефон може да не се показват.';
+const EN = 'Notifications are reminders about your aquarium. The browser shows them only while the app is open. They are not push notifications: when the app is closed, you get no notification. On a phone they may not be shown.';
 (async () => {
   const browser = await chromium.launch({ channel: 'msedge', headless: true });
   for (const lang of ['bg', 'en']) for (const [w, h] of [[320, 568], [360, 640], [412, 800], [1280, 800]]) {
@@ -16,7 +16,7 @@ const EN = 'Notifications are reminders about water changes, high nitrates and d
     const p = await ctx.newPage(); const errs = []; p.on('pageerror', e => errs.push(String(e.message).slice(0, 140)));
     await p.route(/gstatic|googleapis|cdnjs|cloudflareinsights/, r => r.abort());
     await p.goto(BASE);
-    await p.evaluate((l) => { localStorage.clear(); localStorage.setItem('aquaAssistLang', l); localStorage.setItem('aquaAssistSeenVersion', '3.6.111'); localStorage.setItem('aquaAssistantHasData_v1', '1'); localStorage.setItem('aquaAssistantState_v2', JSON.stringify({ schemaVersion: 1, theme: 'ocean', active: 0, tanks: [{ name: 'T', aqType: 'Общ аквариум (Community)', aqLiters: '100', fish: [], history: [], waterChangeLog: [], maintenanceLog: [], inhabitantLog: [], timeline: [], expenses: [], dosing: [] }] })); }, lang);
+    await p.evaluate((l) => { localStorage.clear(); localStorage.setItem('aquaAssistLang', l); localStorage.setItem('aquaAssistSeenVersion', '3.6.112'); localStorage.setItem('aquaAssistantHasData_v1', '1'); localStorage.setItem('aquaAssistantState_v2', JSON.stringify({ schemaVersion: 1, theme: 'ocean', active: 0, tanks: [{ name: 'T', aqType: 'Общ аквариум (Community)', aqLiters: '100', fish: [], history: [], waterChangeLog: [], maintenanceLog: [], inhabitantLog: [], timeline: [], expenses: [], dosing: [] }] })); }, lang);
     await p.reload(); await p.waitForFunction(() => typeof switchTab === 'function'); await p.waitForFunction(() => !document.getElementById('splashScreen'), null, { timeout: 20000 });
     await p.click('#settingsBtn'); await p.waitForTimeout(250);
     const info = await p.evaluate(() => {
