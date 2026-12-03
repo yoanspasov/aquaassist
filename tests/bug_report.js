@@ -72,7 +72,7 @@ async function newPage(browser, { lang = 'bg', legacyKeys = false, offline = fal
     localStorage.setItem('aquaAssistantState_v2', JSON.stringify(st));
     localStorage.setItem('aquaAssistantHasData_v1', '1');
     localStorage.setItem('aquaAssistLang', l);
-    localStorage.setItem('aquaAssistSeenVersion', '3.6.112');
+    localStorage.setItem('aquaAssistSeenVersion', '3.6.113');
     localStorage.setItem('aquaAssistSyncCode', sync);
     localStorage.setItem('aquassist_volume_unit', volume);
     localStorage.setItem('aquaassist_temp_unit', temp);
@@ -138,7 +138,7 @@ const sentDoc = (p, i = 0) => p.evaluate((i) => window.__sent[i] ? JSON.parse(JS
     out.doc_valid = doc;
     const allowed = ['description', 'section', 'appVersion', 'lang', 'osFamily', 'browserFamily', 'createdAt'];
     check(JSON.stringify(Object.keys(doc).sort()) === JSON.stringify(allowed.slice().sort()), 'неочаквани полета в документа: ' + Object.keys(doc).join(','));
-    check(doc.appVersion === '3.6.112' && doc.lang === 'bg' && doc.section === 'Aquarium', 'грешна версия/език/раздел');
+    check(doc.appVersion === '3.6.113' && doc.lang === 'bg' && doc.section === 'Aquarium', 'грешна версия/език/раздел');
     check(doc.createdAt === '__SERVER_TS__', 'времето не е от сървъра');
     const json = JSON.stringify(doc);
     for (const bad of [SECRET_NAME, SECRET_SYNC, SECRET_NAME_INPUT, SECRET_EMAIL, 'syncCode', 'reporterName', 'reporterEmail', 'userAgent']) {
@@ -313,7 +313,7 @@ const sentDoc = (p, i = 0) => p.evaluate((i) => window.__sent[i] ? JSON.parse(JS
     const p = await ctx.newPage();
     await p.route(/gstatic|googleapis|cdnjs|cloudflareinsights/, r => r.abort());
     await p.goto(BASE);
-    await p.evaluate((st) => { localStorage.clear(); localStorage.setItem('aquaAssistantState_v2', JSON.stringify(st)); localStorage.setItem('aquaAssistantHasData_v1', '1'); localStorage.setItem('aquaAssistLang', 'bg'); localStorage.setItem('aquaAssistSeenVersion', '3.6.112'); }, state);
+    await p.evaluate((st) => { localStorage.clear(); localStorage.setItem('aquaAssistantState_v2', JSON.stringify(st)); localStorage.setItem('aquaAssistantHasData_v1', '1'); localStorage.setItem('aquaAssistLang', 'bg'); localStorage.setItem('aquaAssistSeenVersion', '3.6.113'); }, state);
     await p.reload(); await p.waitForFunction(() => typeof switchTab === 'function'); await p.waitForTimeout(250);
     await p.evaluate(() => { fbReady = true; });
     await openAndFill(p, { section: 'More', text: 'Непознат браузър за проверка' });
@@ -349,7 +349,7 @@ const sentDoc = (p, i = 0) => p.evaluate((i) => window.__sent[i] ? JSON.parse(JS
     const p = await ctx.newPage();
     await p.route(/gstatic|googleapis|cdnjs|cloudflareinsights/, r => r.abort());
     await p.goto(BASE);
-    await p.evaluate((st) => { localStorage.clear(); localStorage.setItem('aquaAssistantState_v2', JSON.stringify(st)); localStorage.setItem('aquaAssistantHasData_v1', '1'); localStorage.setItem('aquaAssistLang', 'bg'); localStorage.setItem('aquaAssistSeenVersion', '3.6.112'); }, state);
+    await p.evaluate((st) => { localStorage.clear(); localStorage.setItem('aquaAssistantState_v2', JSON.stringify(st)); localStorage.setItem('aquaAssistantHasData_v1', '1'); localStorage.setItem('aquaAssistLang', 'bg'); localStorage.setItem('aquaAssistSeenVersion', '3.6.113'); }, state);
     await p.reload(); await p.waitForFunction(() => typeof switchTab === 'function');
     await p.waitForFunction(() => !document.getElementById('splashScreen'), null, { timeout: 20000 });
     await p.evaluate(() => { fbReady = true; });

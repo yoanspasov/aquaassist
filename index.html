@@ -1321,6 +1321,8 @@
         <div class="flex flex-wrap items-center gap-x-3 gap-y-1.5 text-[11px] text-cyan-400">
             <a href="https://aquaassist.app/privacy-policy.html" target="_blank" rel="noopener" class="hover:text-cyan-300 underline inline-flex items-center gap-1"><i class="fa-solid fa-shield-halved"></i><span data-i18n>Политика за поверителност</span></a>
             <span class="text-slate-700">·</span>
+            <button type="button" onclick="openGuide()" class="hover:text-cyan-300 underline" data-i18n>Ръководство</button>
+            <span class="text-slate-700">·</span>
             <button type="button" onclick="openReportBugModal()" class="hover:text-cyan-300 underline" data-i18n>Докладвай бъг</button>
             <span class="text-slate-700">·</span>
             <button type="button" onclick="contactEmail('general')" class="hover:text-cyan-300 underline" data-i18n>Контакт</button>
@@ -1375,6 +1377,21 @@
 
     <!-- Доклад за бъг — падащо меню с раздела + свободен текст, после копира
          готов текст в клипборда (не праща никъде автоматично, вижте bug в contactEmail). -->
+    <!-- Ръководство: съдържанието е в guide.js и се зарежда при първо отваряне -->
+    <div id="guideModal" class="hidden fixed inset-0 bg-black/80 backdrop-blur-sm z-[9999] flex items-center justify-center p-4">
+        <div class="bg-slate-800 border border-cyan-700 rounded-2xl p-5 max-w-md w-full max-h-[85vh] flex flex-col">
+            <div class="flex items-center justify-between mb-3 shrink-0">
+                <h3 class="text-lg font-bold text-cyan-300"><i class="fa-solid fa-book-open mr-2"></i><span data-i18n>Ръководство</span></h3>
+                <button type="button" onclick="closeGuide()" class="text-slate-400 hover:text-white text-xl leading-none">&times;</button>
+            </div>
+            <p id="guideLoading" class="hidden text-sm text-slate-400 mb-2" data-i18n>Зареждане...</p>
+            <p id="guideError" class="hidden text-sm text-amber-300 mb-2" data-i18n>Ръководството не можа да се зареди. Провери връзката и опитай пак.</p>
+            <p class="text-xs text-slate-400 mb-1 shrink-0" data-i18n>Съдържание</p>
+            <div id="guideToc" class="flex flex-wrap gap-1.5 mb-3 shrink-0 overflow-y-auto" style="max-height:8.5rem"></div>
+            <div id="guideBody" class="flex-1 overflow-y-auto text-sm text-slate-200 space-y-4 pr-1" style="min-height:0"></div>
+        </div>
+    </div>
+
     <div id="reportBugModal" class="hidden fixed inset-0 bg-black/80 backdrop-blur-sm z-[9999] flex items-center justify-center p-4">
         <div class="bg-slate-800 border border-cyan-700 rounded-2xl p-5 max-w-md w-full max-h-[85vh] overflow-y-auto">
             <div class="flex items-center justify-between mb-3">
@@ -1805,11 +1822,16 @@
 
         let myFishList = [];
         const DAY_MS = 24 * 60 * 60 * 1000;
-        const APP_VERSION = "3.6.112";
+        const APP_VERSION = "3.6.113";
 
         // История на промените - най-новото най-отгоре. Показва се само откъслекът, който потребителят пропуска.
         // items = български текст, items_en = английски превод (показва се според избрания език).
         const CHANGELOG = [
+            { v: "3.6.113", items: [
+                "Ново: „Ръководство“ във футъра — описание на функциите по екрани и табове, с връзки към разделите. Зарежда се при отваряне, не при старт"
+            ], items_en: [
+                "New: \"User guide\" in the footer — a description of the features by screen and tab, with links to the sections. It loads when opened, not at startup"
+            ] },
             { v: "3.6.112", items: [
                 "Пояснението под „Известия“ в настройките е обобщено: известията са напомняния за аквариума"
             ], items_en: [
@@ -5345,6 +5367,10 @@ function renderWaterChangeLog() {
             "Копирано": "Copied",
             "Избери кода и го копирай ръчно.": "Select the code and copy it by hand.",
             "Моите доклади": "My reports",
+            "Ръководство": "User guide",
+            "Съдържание": "Contents",
+            "Зареждане...": "Loading...",
+            "Ръководството не можа да се зареди. Провери връзката и опитай пак.": "The guide could not be loaded. Check your connection and try again.",
             "Редакция на аквариума": "Edit aquarium",
             "Ново измерване": "New measurement",
             "Нова бележка": "New note",
@@ -5921,6 +5947,8 @@ function renderWaterChangeLog() {
             // Докладвай бъг: прегледът („Ще се изпрати“) се прерисува на новия език
             if (typeof updateBugPreview === 'function') updateBugPreview();
             if (typeof renderBugStatus === 'function') renderBugStatus();
+            // Ръководство: ако е отворено, се прерисува на новия език
+            if (typeof renderGuide === 'function' && window.GUIDE && !document.getElementById('guideModal').classList.contains('hidden')) renderGuide();
             if (typeof renderEquipment === 'function') renderEquipment();
             if (typeof renderOtherEquipment === 'function') renderOtherEquipment();
             if (typeof renderMiniStatus === 'function') renderMiniStatus();
@@ -6556,6 +6584,76 @@ function renderWaterChangeLog() {
         }
 
         // ---------- Доклад за бъг — падащо меню с раздел + свободен текст ----------
+        // ---------- Ръководство: съдържанието е в guide.js и се зарежда само при първо отваряне (не при старт) ----------
+        let guideLoading = false;
+        function openGuide() {
+            document.getElementById('guideModal').classList.remove('hidden');
+            if (window.GUIDE) { renderGuide(); return; }
+            loadGuideScript();
+        }
+        function loadGuideScript() {
+            if (guideLoading) return;
+            guideLoading = true;
+            document.getElementById('guideLoading').classList.remove('hidden');
+            const s = document.createElement('script');
+            s.src = 'guide.js';
+            s.onload = () => {
+                guideLoading = false;
+                document.getElementById('guideLoading').classList.add('hidden');
+                renderGuide();
+            };
+            s.onerror = () => {
+                guideLoading = false;
+                document.getElementById('guideLoading').classList.add('hidden');
+                document.getElementById('guideError').classList.remove('hidden');
+            };
+            document.body.appendChild(s);
+        }
+        function closeGuide() { document.getElementById('guideModal').classList.add('hidden'); }
+        function scrollToGuideSection(id) {
+            const el = document.getElementById('guide-' + id);
+            if (el) el.scrollIntoView({ block: 'start' });
+        }
+        // Текстът се вписва с textContent (никога като HTML). Езикът следва избрания в приложението.
+        function renderGuide() {
+            const g = window.GUIDE && window.GUIDE[currentLang === 'en' ? 'en' : 'bg'];
+            const toc = document.getElementById('guideToc');
+            const body = document.getElementById('guideBody');
+            if (!g || !toc || !body) return;
+            document.getElementById('guideError').classList.add('hidden');
+            toc.textContent = '';
+            body.textContent = '';
+            g.sections.forEach(sec => {
+                const b = document.createElement('button');
+                b.type = 'button';
+                b.className = 'text-[11px] px-2.5 py-1 rounded-lg border bg-slate-700 border-slate-600 text-cyan-300 hover:bg-slate-600';
+                b.textContent = sec.title;
+                b.onclick = () => scrollToGuideSection(sec.id);
+                toc.appendChild(b);
+                const wrap = document.createElement('div');
+                wrap.id = 'guide-' + sec.id;
+                wrap.className = 'space-y-2';
+                const h = document.createElement('h4');
+                h.className = 'font-semibold text-cyan-300';
+                h.textContent = sec.title;
+                wrap.appendChild(h);
+                sec.blocks.forEach(([kind, val]) => {
+                    if (kind === 'ul') {
+                        const ul = document.createElement('ul');
+                        ul.className = 'list-disc list-inside space-y-1 text-slate-300';
+                        val.forEach(t => { const li = document.createElement('li'); li.textContent = t; ul.appendChild(li); });
+                        wrap.appendChild(ul);
+                    } else {
+                        const p = document.createElement('p');
+                        p.className = 'text-slate-300';
+                        p.textContent = val;
+                        wrap.appendChild(p);
+                    }
+                });
+                body.appendChild(wrap);
+            });
+        }
+
         // Старите локални ключове за име и имейл (от по-старите версии) се трият при зареждане.
         // Докладът е анонимен и приложението не запомня нищо за потребителя.
         try { localStorage.removeItem('aquaAssistReporterName'); localStorage.removeItem('aquaAssistReporterEmail'); } catch (e) {}

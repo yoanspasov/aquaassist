@@ -79,10 +79,12 @@
 // v88: Празното поле „—“ в картите на параметрите се изчиства при фокус (курсорът е готов за писане); число се маркира цялото.
 // v89: Под бутона „Известия“ в настройките — пояснение, че известията не са push и се показват само при отворено приложение.
 // v90: Текстът под „Известия“ е обобщен („напомняния за аквариума“).
-const CACHE_NAME = "aquaassistant-cache-v90";
+// v91: Ръководство (футър): съдържанието е в guide.js, добавен към офлайн кеша.
+const CACHE_NAME = "aquaassistant-cache-v91";
 const CORE_ASSETS = [
   "./index.html",
   "./manifest.json",
+  "./guide.js",
   "./tailwind.css",
   "./fontawesome/css/all.min.css",
   "./fontawesome/webfonts/fa-solid-900.woff2",
