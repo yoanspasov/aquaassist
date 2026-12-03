@@ -1804,11 +1804,16 @@
 
         let myFishList = [];
         const DAY_MS = 24 * 60 * 60 * 1000;
-        const APP_VERSION = "3.6.109";
+        const APP_VERSION = "3.6.110";
 
         // История на промените - най-новото най-отгоре. Показва се само откъслекът, който потребителят пропуска.
         // items = български текст, items_en = английски превод (показва се според избрания език).
         const CHANGELOG = [
+            { v: "3.6.110", items: [
+                "В „Параметри на водата“ празната стойност „—“ се изчиства при натискане на полето, така че можеш да пишеш директно. Ако има число, то се маркира и се заменя с новото. Ако напуснеш полето празно, „—“ се връща"
+            ], items_en: [
+                "In \"Water parameters\" the empty \"—\" is cleared when you tap the field, so you can type straight away. If there is a number, it is selected and replaced by the new one. If you leave the field empty, \"—\" comes back"
+            ] },
             { v: "3.6.109", items: [
                 "Плаващият бутон „+“ на „Аквариум“ и „Още“ отваря меню с действия, като на останалите табове: Редакция на аквариума, Смяна на вода, Ново измерване, Добави риба или растение; Нова бележка, Докладвай проблем, Моите доклади. В настройките бутонът за литри пише „L“"
             ], items_en: [
@@ -3913,6 +3918,69 @@ function renderWaterChangeLog() {
                 showToast(tr('Параметрите са запазени.'));
             }
         }
+
+        // ---------- Празна стойност „—“ в картите на параметрите (само при редакция) ----------
+        // При фокус: „—“ се изчиства и курсорът е в празното поле; число се маркира цялото.
+        // При напускане без стойност „—“ се връща. В данните „—“ никога не влиза (clean/tempStoreStr).
+        function paramFieldSetCaretStart(el) {
+            try {
+                el.focus();
+                const range = document.createRange();
+                range.setStart(el, 0);
+                range.collapse(true);
+                const sel = window.getSelection();
+                sel.removeAllRanges();
+                sel.addRange(range);
+            } catch (e) {}
+        }
+        function paramFieldSelectAll(el) {
+            try {
+                const range = document.createRange();
+                range.selectNodeContents(el);
+                const sel = window.getSelection();
+                sel.removeAllRanges();
+                sel.addRange(range);
+            } catch (e) {}
+        }
+        function paramFieldPrepare(el) {
+            const t = (el.innerText || '').trim();
+            if (t === '' || t === '—') { el.textContent = ''; paramFieldSetCaretStart(el); }
+            else paramFieldSelectAll(el);
+        }
+        function paramFieldFocus(e) {
+            if (!paramsEditing) return;
+            const el = e.currentTarget;
+            const before = (el.innerText || '').trim();
+            paramFieldPrepare(el);
+            // На телефон тапът може да пусне курсора след фокуса — повтаряме маркирането веднъж, ако полето не е променено
+            setTimeout(() => {
+                if (paramsEditing && document.activeElement === el && (el.innerText || '').trim() === before) paramFieldPrepare(el);
+            }, 30);
+        }
+        // Натискане върху вече фокусирано поле (фокусът не се повтаря): ако потребителят не е маркирал нищо сам,
+        // прилагаме същото изчистване/маркиране. Ако е маркирал част от текста, не го пипаме.
+        function paramFieldClick(e) {
+            if (!paramsEditing) return;
+            const el = e.currentTarget;
+            // Браузърът поставя курсора след обработчика на клика, затова проверяваме с малко закъснение
+            setTimeout(() => {
+                if (!paramsEditing || document.activeElement !== el) return;
+                const sel = window.getSelection();
+                if (sel && !sel.isCollapsed) return;
+                paramFieldPrepare(el);
+            }, 30);
+        }
+        function paramFieldBlur(e) {
+            const el = e.currentTarget;
+            if ((el.innerText || '').trim() === '') el.innerText = '—';
+        }
+        PARAM_VAL_IDS.forEach(id => {
+            const el = document.getElementById(id);
+            if (!el) return;
+            el.addEventListener('focus', paramFieldFocus);
+            el.addEventListener('click', paramFieldClick);
+            el.addEventListener('blur', paramFieldBlur);
+        });
 
         // Пази етикета на бутона "Редактирай"/"Запис" в правилния език и режим —
         // отделна функция, за да може да се пренарисува и при смяна на езика,
