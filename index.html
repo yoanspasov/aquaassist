@@ -563,7 +563,7 @@
                 <span class="flex items-center gap-2"><svg style="width:16px;height:16px;display:block;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" class="w-4 h-4"><path d="M6 8a6 6 0 0 1 12 0c0 5 2 6 2 6H4s2-1 2-6z"/><path d="M10 20a2 2 0 0 0 4 0"/></svg><span data-i18n>Известия</span></span>
                 <span id="notifyStatusLabel" class="text-[10px]">Включи</span>
             </button>
-            <p class="text-[10px] text-slate-500 leading-snug" data-i18n>Известията са напомняния за аквариума. Браузърът ги показва само докато приложението е отворено. Не са push известия: когато приложението е затворено, не получаваш известие. На телефон може да не се показват.</p>
+            <p class="text-[10px] text-slate-500 leading-snug" data-i18n>Напомнянията за аквариума се показват само докато приложението е отворено и на телефон може да не се показват. Отговорите на доклади се показват в приложението и, ако са включени известията, като известие на телефона. Не са push известия: когато приложението е затворено, не получаваш известие.</p>
             <button id="installBtn" onclick="installApp()" data-i18n-title title="Инсталирай приложението"class="hidden w-full flex items-center justify-center gap-2 bg-cyan-700 hover:bg-cyan-600 text-xs rounded-lg px-3 py-2.5 border border-cyan-600 text-white transition-all duration-200" aria-label="Инсталирай приложението">
                 <svg style="width:16px;height:16px;display:block;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" class="w-4 h-4"><rect x="7" y="2" width="10" height="20" rx="2"/><path d="M11 18h2"/></svg><span data-i18n>Инсталирай приложението</span>
             </button>
@@ -1251,7 +1251,7 @@
         <!-- Данни и резервно копие -->
         <!-- Моите доклади: кодовете на изпратените доклади и отговорите към тях (само на това устройство) -->
         <section id="secMyReports" data-tab="more" class="tab-panel bg-slate-800 p-5 rounded-2xl border border-slate-700 shadow-md space-y-4">
-            <h2 class="text-lg font-semibold flex items-center"><i class="fa-solid fa-inbox mr-2 text-cyan-400"></i> <span data-i18n>Моите доклади</span></h2>
+            <h2 class="text-lg font-semibold flex items-center"><i class="fa-solid fa-inbox mr-2 text-cyan-400"></i> <span data-i18n>Моите доклади</span><span id="myReportsDot" class="hidden ml-2 w-2 h-2 rounded-full bg-cyan-500"></span></h2>
             <p class="text-xs text-slate-400" data-i18n>Отговорите се проверяват най-много веднъж на ден. Новите отговори са отбелязани с точка на „Още“.</p>
             <div id="myReportsList" class="space-y-2"></div>
         </section>
@@ -1822,11 +1822,16 @@
 
         let myFishList = [];
         const DAY_MS = 24 * 60 * 60 * 1000;
-        const APP_VERSION = "3.6.113";
+        const APP_VERSION = "3.6.114";
 
         // История на промените - най-новото най-отгоре. Показва се само откъслекът, който потребителят пропуска.
         // items = български текст, items_en = английски превод (показва се според избрания език).
         const CHANGELOG = [
+            { v: "3.6.114", items: [
+                "Нов отговор на твой доклад: точка на „Още“ и на „Моите доклади“, кратко съобщение и, ако са включени известията, известие на телефона. Всеки отговор се съобщава веднъж. Без push и без нови услуги"
+            ], items_en: [
+                "New reply to your report: a dot on More and on My reports, a short message and, if notifications are on, a phone notification. Each reply is announced once. No push and no new services"
+            ] },
             { v: "3.6.113", items: [
                 "Ново: „Ръководство“ във футъра — описание на функциите по екрани и табове, с връзки към разделите. Зарежда се при отваряне, не при старт"
             ], items_en: [
@@ -5367,6 +5372,7 @@ function renderWaterChangeLog() {
             "Копирано": "Copied",
             "Избери кода и го копирай ръчно.": "Select the code and copy it by hand.",
             "Моите доклади": "My reports",
+            "Имаш нов отговор на твой доклад": "You have a new reply to your report",
             "Ръководство": "User guide",
             "Съдържание": "Contents",
             "Зареждане...": "Loading...",
@@ -5582,7 +5588,7 @@ function renderWaterChangeLog() {
             "Трябва да остане поне един аквариум": "At least one aquarium must remain",
             "Приложението вече е инсталирано или браузърът не поддържа инсталиране.": "The app is already installed or the browser doesn't support installation.",
             "Браузърът не поддържа известия.": "The browser doesn't support notifications.",
-            "Известията са напомняния за аквариума. Браузърът ги показва само докато приложението е отворено. Не са push известия: когато приложението е затворено, не получаваш известие. На телефон може да не се показват.": "Notifications are reminders about your aquarium. The browser shows them only while the app is open. They are not push notifications: when the app is closed, you get no notification. On a phone they may not be shown.",
+            "Напомнянията за аквариума се показват само докато приложението е отворено и на телефон може да не се показват. Отговорите на доклади се показват в приложението и, ако са включени известията, като известие на телефона. Не са push известия: когато приложението е затворено, не получаваш известие.": "Reminders about your aquarium appear only while the app is open and may not be shown on a phone. Replies to your reports appear in the app and, if notifications are on, as a phone notification. They are not push notifications: when the app is closed, you get no notification.",
             "Известията са отказани от браузъра.":"Notifications were denied by the browser.",
             "Време е за смяна на водата в аквариум „": "Time for a water change in aquarium \u201e",
             "Нитратите са високи": "Nitrates are high",
@@ -6385,7 +6391,11 @@ function renderWaterChangeLog() {
             if (fbReady && typeof updateSyncStatus === 'function') updateSyncStatus();
             // Точката на „Още“ показва непрочетени отговори от локалния списък; отговорите се проверяват след старта
             updateReplyDot();
-            if (fbReady) setTimeout(() => { checkBugReplies(); }, 4000);
+            if (fbReady) {
+                setTimeout(() => { checkBugReplies(); }, 4000);
+                // При връщане към приложението: проверка (най-много веднъж на ден, заради checkedDay)
+                document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') checkBugReplies(); });
+            }
         }
         document.addEventListener('DOMContentLoaded', fbInit);
 
@@ -6880,7 +6890,7 @@ function renderWaterChangeLog() {
         function saveMyReports(s) { lsSet(MY_REPORTS_KEY, JSON.stringify(s)); }
         function addMyReport(code, description) {
             const s = loadMyReports();
-            s.list.unshift({ code: code, t: Date.now(), desc: String(description || '').slice(0, 60), status: 'pending', reply: '', fixedInVersion: '', replyAt: 0, seenAt: 0 });
+            s.list.unshift({ code: code, t: Date.now(), desc: String(description || '').slice(0, 60), status: 'pending', reply: '', fixedInVersion: '', replyAt: 0, seenAt: 0, notifiedAt: 0 });
             s.list = s.list.slice(0, MY_REPORTS_MAX);
             s.checkedDay = ''; // следващото отваряне на „Още“ проверява и новия доклад
             saveMyReports(s);
@@ -6907,8 +6917,11 @@ function renderWaterChangeLog() {
         function isUnseenReply(r) { return !!r.replyAt && r.replyAt > (r.seenAt || 0); }
         function updateReplyDot() {
             const s = loadMyReports();
+            const unseen = s.list.some(isUnseenReply);
             const dot = document.getElementById('replyDotMore');
-            if (dot) dot.classList.toggle('hidden', !s.list.some(isUnseenReply));
+            if (dot) dot.classList.toggle('hidden', !unseen);
+            const secDot = document.getElementById('myReportsDot');
+            if (secDot) secDot.classList.toggle('hidden', !unseen);
         }
 
         // Четене на отговорите: само get по код, най-много веднъж на ден, за последните 20 кода.
@@ -6918,6 +6931,11 @@ function renderWaterChangeLog() {
             const today = new Date().toDateString();
             if (!s.list.length || s.checkedDay === today) return;
             if (!fbReady || typeof firebase === 'undefined' || navigator.onLine === false) return;
+            // Не повече от един опит на 10 минути (при грешка, например без правила, да не се трупат четения)
+            if (s.attemptAt && Date.now() - s.attemptAt < 10 * 60 * 1000) return;
+            s.attemptAt = Date.now();
+            // Миграция: стари записи без notifiedAt — старите отговори не се съобщават повторно
+            s.list.forEach(r => { if (r.notifiedAt === undefined) r.notifiedAt = r.replyAt || 0; });
             let okCount = 0;
             for (const r of s.list) {
                 try {
@@ -6934,9 +6952,23 @@ function renderWaterChangeLog() {
                 } catch (e) { /* остава последно известното */ }
             }
             if (okCount > 0) s.checkedDay = today;
+            const fresh = s.list.filter(r => r.replyAt && r.replyAt > (r.notifiedAt || 0));
             saveMyReports(s);
             renderMyReports();
             updateReplyDot();
+            if (fresh.length) announceNewReplies(fresh);
+        }
+
+        // Ново съобщение за отговор: вътре в приложението (toast) и, ако е разрешено, системно известие през service worker.
+        // Всеки отговор се съобщава само веднъж: notifiedAt се записва, когато съобщението е показано.
+        function announceNewReplies(fresh) {
+            const s = loadMyReports();
+            fresh.forEach(f => { const r = s.list.find(x => x.code === f.code); if (r) r.notifiedAt = r.replyAt; });
+            saveMyReports(s);
+            showToast('Имаш нов отговор на твой доклад');
+            if (notifyEnabled && 'Notification' in window && Notification.permission === 'granted' && navigator.serviceWorker && navigator.serviceWorker.ready) {
+                navigator.serviceWorker.ready.then(reg => reg.showNotification('AquaAssist', { body: tr('Имаш нов отговор на твой доклад'), icon: 'icons/icon-192.png', tag: 'bug-reply' })).catch(() => {});
+            }
         }
 
         // Списък „Моите доклади“. Текстовете се вписват с textContent (никога като HTML).

@@ -35,7 +35,7 @@ async function open(browser, { lang = 'bg', w = 412, h = 800 } = {}) {
     localStorage.setItem('aquaAssistantState_v2', JSON.stringify(st));
     localStorage.setItem('aquaAssistantHasData_v1', '1');
     localStorage.setItem('aquaAssistLang', l);
-    localStorage.setItem('aquaAssistSeenVersion', '3.6.113');
+    localStorage.setItem('aquaAssistSeenVersion', '3.6.114');
   }, [STATE, lang]);
   await p.reload();
   await p.waitForFunction(() => typeof switchTab === 'function');

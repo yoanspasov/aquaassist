@@ -80,7 +80,8 @@
 // v89: Под бутона „Известия“ в настройките — пояснение, че известията не са push и се показват само при отворено приложение.
 // v90: Текстът под „Известия“ е обобщен („напомняния за аквариума“).
 // v91: Ръководство (футър): съдържанието е в guide.js, добавен към офлайн кеша.
-const CACHE_NAME = "aquaassistant-cache-v91";
+// v92: Системно известие за нов отговор на доклад: натискането отваря приложението (notificationclick).
+const CACHE_NAME = "aquaassistant-cache-v92";
 const CORE_ASSETS = [
   "./index.html",
   "./manifest.json",
@@ -119,6 +120,18 @@ self.addEventListener("install", (event) => {
   // стария JS в паметта — точно затова "някои неща се обновяват, други не". Вместо
   // това чакаме index.html да провери за нова версия и потребителят сам да натисне
   // "Обнови" (виж checkForAppUpdate/SKIP_WAITING съобщението по-долу).
+});
+
+// Натискане на системно известие (напр. отговор на доклад): отваря или фокусира приложението.
+self.addEventListener("notificationclick", (event) => {
+  event.notification.close();
+  event.waitUntil(
+    self.clients.matchAll({ type: "window", includeUncontrolled: true }).then((list) => {
+      const win = list.find((w) => "focus" in w);
+      if (win) return win.focus();
+      return self.clients.openWindow("./index.html");
+    })
+  );
 });
 
 self.addEventListener("message", (event) => {

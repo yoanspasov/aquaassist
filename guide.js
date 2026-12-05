@@ -176,11 +176,11 @@ window.GUIDE = {
         ]]
       ]},
       { id: "notifications", title: "Известия", blocks: [
-        ["p", "Известията са напомняния за аквариума: за смяна на водата, високи нитрати и дозиране."],
+        ["p", "Известията са два вида."],
         ["ul", [
-          "Показват се само докато приложението е отворено.",
-          "Не са push известия: когато приложението е затворено, не получаваш известие.",
-          "На телефон може да не се показват."
+          "Напомнянията за аквариума (смяна на вода, високи нитрати, дозиране) се показват само докато приложението е отворено. На телефон може да не се показват.",
+          "Отговор на твой доклад: точка на „Още“ и на „Моите доклади“, кратко съобщение при отваряне на приложението и, ако си включил известията, известие на телефона.",
+          "Не са push известия: когато приложението е затворено, не получаваш известие."
         ]]
       ]},
       { id: "report", title: "Докладване на проблем и моите доклади", blocks: [
@@ -376,11 +376,11 @@ window.GUIDE = {
         ]]
       ]},
       { id: "notifications", title: "Notifications", blocks: [
-        ["p", "Notifications are reminders about your aquarium: about water changes, high nitrates and dosing."],
+        ["p", "There are two kinds of notifications."],
         ["ul", [
-          "They appear only while the app is open.",
-          "They are not push notifications: when the app is closed, you get no notification.",
-          "On a phone they may not be shown."
+          "Reminders about your aquarium (water change, high nitrates, dosing) appear only while the app is open. On a phone they may not be shown.",
+          "A reply to your report: a dot on More and on My reports, a short message when you open the app and, if you have turned on notifications, a phone notification.",
+          "They are not push notifications: when the app is closed, you get no notification."
         ]]
       ]},
       { id: "report", title: "Reporting a problem and my reports", blocks: [
