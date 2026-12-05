@@ -81,6 +81,9 @@ async function timeSplash(p, startMs) {
 (async () => {
   const browser = await chromium.launch({ channel: 'msedge', headless: true });
 
+  // Разгряване: първото зареждане в нов браузър е студено и по-бавно; мерим след него
+  { const w = await openPage(browser, {}); await w.p.goto(BASE, { waitUntil: 'load' }).catch(() => {}); await w.ctx.close(); }
+
   // 1) Нормално зареждане, чисто състояние
   {
     const { ctx, p, errs } = await openPage(browser, {});

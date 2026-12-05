@@ -1822,11 +1822,16 @@
 
         let myFishList = [];
         const DAY_MS = 24 * 60 * 60 * 1000;
-        const APP_VERSION = "3.6.114";
+        const APP_VERSION = "3.6.115";
 
         // История на промените - най-новото най-отгоре. Показва се само откъслекът, който потребителят пропуска.
         // items = български текст, items_en = английски превод (показва се според избрания език).
         const CHANGELOG = [
+            { v: "3.6.115", items: [
+                "Напомнянията за аквариума (смяна на вода, нитрати, дозиране) се показват през системата на телефона по същия начин като известията за отговори. Работят при отворено приложение"
+            ], items_en: [
+                "Reminders about your aquarium (water change, nitrates, dosing) are now shown through the phone system, the same way as reply notifications. They work while the app is open"
+            ] },
             { v: "3.6.114", items: [
                 "Нов отговор на твой доклад: точка на „Още“ и на „Моите доклади“, кратко съобщение и, ако са включени известията, известие на телефона. Всеки отговор се съобщава веднъж. Без push и без нови услуги"
             ], items_en: [
@@ -8254,6 +8259,13 @@ function renderWaterChangeLog() {
             }
         }
 
+        // Системно известие през service worker (работи на Android Chrome и в TWA; new Notification() там не работи).
+        function showSystemNote(body) {
+            if (!('Notification' in window) || Notification.permission !== 'granted') return;
+            if (!navigator.serviceWorker || !navigator.serviceWorker.ready) return;
+            navigator.serviceWorker.ready.then(reg => reg.showNotification('AquaAssist', { body: body, icon: 'icons/icon-192.png', tag: 'aquaassist-reminder' })).catch(() => {});
+        }
+
         function checkDueNotifications() {
             if (!notifyEnabled || !("Notification" in window) || Notification.permission !== "granted") return;
             const today = new Date().toDateString();
@@ -8276,7 +8288,7 @@ function renderWaterChangeLog() {
                 else { const od = overdueLabels(); if (od.length) body = tr("Просрочени задачи:") + " " + od.map(l => tr(l)).join(", ") + "."; }
             }
             if (body) {
-                try { new Notification("AquaAssist", { body, icon: "icons/icon-192.png" }); } catch (e) {}
+                showSystemNote(body);
                 lastNotifiedDay = today;
             }
         }

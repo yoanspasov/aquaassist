@@ -25,7 +25,7 @@ async function open(browser, { lang = 'bg', notify = false, perm = false, seed =
   await p.goto(BASE);
   await p.evaluate(([st, l, n, sd]) => {
     localStorage.clear(); localStorage.setItem('aquaAssistantState_v2', JSON.stringify(st)); localStorage.setItem('aquaAssistantHasData_v1', '1');
-    localStorage.setItem('aquaAssistLang', l); localStorage.setItem('aquaAssistSeenVersion', '3.6.114');
+    localStorage.setItem('aquaAssistLang', l); localStorage.setItem('aquaAssistSeenVersion', '3.6.115');
     localStorage.setItem('aquaAssistSyncCode', ''); if (n) localStorage.setItem('aquaAssistantNotify', '1');
     if (sd) localStorage.setItem('aquaassist_my_reports', JSON.stringify(sd));
   }, [STATE, lang, notify, seed]);

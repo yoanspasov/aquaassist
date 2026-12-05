@@ -81,7 +81,8 @@
 // v90: Текстът под „Известия“ е обобщен („напомняния за аквариума“).
 // v91: Ръководство (футър): съдържанието е в guide.js, добавен към офлайн кеша.
 // v92: Системно известие за нов отговор на доклад: натискането отваря приложението (notificationclick).
-const CACHE_NAME = "aquaassistant-cache-v92";
+// v93: Напомнянията за аквариума се показват през service worker (showNotification), както известията за отговори.
+const CACHE_NAME = "aquaassistant-cache-v93";
 const CORE_ASSETS = [
   "./index.html",
   "./manifest.json",
