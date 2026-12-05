@@ -858,9 +858,9 @@
                     <p class="text-xs text-slate-400"><i class="fa-solid fa-wind mr-1.5 text-cyan-400"></i><span data-i18n>Разтворен CO2 (по pH/KH)</span></p>
                     <p class="text-[11px] text-slate-500 mt-0.5" data-i18n>Ориентировъчна стойност, не замества директно измерване.</p>
                 </div>
-                <div class="co2-value text-right shrink-0 whitespace-nowrap">
+                <div class="co2-value text-right shrink-0">
                     <p class="text-xl font-bold mt-1 param-value"><span id="valCO2">—</span> <span class="text-xs font-normal text-slate-400 conc-unit">mg/l</span></p>
-                    <div class="whitespace-nowrap"><span id="co2Badge" class="text-[11px] px-2 py-0.5 rounded-full font-semibold"></span></div>
+                    <div><span id="co2Badge" class="text-[11px] px-2 py-0.5 rounded-full font-semibold"></span></div>
                 </div>
             </div>
         </section>
@@ -1822,11 +1822,16 @@
 
         let myFishList = [];
         const DAY_MS = 24 * 60 * 60 * 1000;
-        const APP_VERSION = "3.6.115";
+        const APP_VERSION = "3.6.116";
 
         // История на промените - най-новото най-отгоре. Показва се само откъслекът, който потребителят пропуска.
         // items = български текст, items_en = английски превод (показва се според избрания език).
         const CHANGELOG = [
+            { v: "3.6.116", items: [
+                "Картата „Разтворен CO2“ на тесни телефони отново е с подредбата от преди: стойността и бележката са вдясно, на нивото на заглавието. Бележката се пренася на редове и не се отрязва"
+            ], items_en: [
+                "The \"Dissolved CO2\" card on narrow phones has its earlier layout again: the value and the note are on the right, level with the title. The note wraps onto lines and is not cut off"
+            ] },
             { v: "3.6.115", items: [
                 "Напомнянията за аквариума (смяна на вода, нитрати, дозиране) се показват през системата на телефона по същия начин като известията за отговори. Работят при отворено приложение"
             ], items_en: [

@@ -72,7 +72,7 @@ const out = {};
     out[key] = m;
     if (!m.hidden) {
       const narrow = w < 340;
-      check(m.badgeH <= 26, `${key}: значката е на 2 реда (${m.badgeH}px)`);
+      check(m.badgeH <= 60, `${key}: значката е на твърде много редове (${m.badgeH}px)`);
       check(!narrow ? m.valueBox[0] >= m.titleBox[1] - 1 : true, `${key}: стойността не е вдясно от заглавието`);
       check(m.valueBox[1] <= m.cardBox[1] && m.valueBox[0] >= m.cardBox[0], `${key}: стойността излиза от картата`);
       check(m.badgeBox[1] <= m.cardBox[1] && m.badgeBox[0] >= m.cardBox[0], `${key}: значката излиза от картата`);

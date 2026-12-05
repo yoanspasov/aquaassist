@@ -82,7 +82,8 @@
 // v91: Ръководство (футър): съдържанието е в guide.js, добавен към офлайн кеша.
 // v92: Системно известие за нов отговор на доклад: натискането отваря приложението (notificationclick).
 // v93: Напомнянията за аквариума се показват през service worker (showNotification), както известията за отговори.
-const CACHE_NAME = "aquaassistant-cache-v93";
+// v94: Картата „Разтворен CO2“ на тесни телефони: стойността остава вдясно, бележката се пренася на редове.
+const CACHE_NAME = "aquaassistant-cache-v94";
 const CORE_ASSETS = [
   "./index.html",
   "./manifest.json",
