@@ -816,6 +816,7 @@
                 </button>
             </div>
 
+            <p class="text-[11px] text-slate-400" data-i18n>Стрелката показва промяната спрямо предишния измерен запис. Не е препоръка.</p>
             <div class="grid grid-cols-2 md:grid-cols-4 gap-4 text-center param-grid">
                 <div class="bg-slate-700/50 p-3 rounded-xl border border-slate-600 param-card">
                     <div class="param-title"><span class="text-xs text-slate-400" data-i18n>Температура</span> <i class="fa-solid fa-circle-info text-slate-500 cursor-help paramInfoIcon" tabindex="0" title="Температура на водата. Оптимално: 24–26 °C" data-i18n-title data-info="Температура на водата. Оптимално: 24–26 °C"></i></div>
@@ -853,7 +854,7 @@
 
             <!-- CO2 калкулатор по pH/KH (т.3.6.38) — само за показване, изчислява се
                  автоматично от вече въведените pH и KH, не изисква отделно поле. -->
-            <div id="co2Box" class="hidden co2-card bg-slate-900/60 border border-slate-700 rounded-xl p-3 flex items-center justify-between gap-3">
+            <div id="co2Box" class="hidden co2-card bg-slate-900/60 border border-slate-700 rounded-xl p-3 flex items-start justify-between gap-3">
                 <div class="co2-text min-w-0 flex-1">
                     <p class="text-xs text-slate-400"><i class="fa-solid fa-wind mr-1.5 text-cyan-400"></i><span data-i18n>Разтворен CO2 (по pH/KH)</span></p>
                     <p class="text-[11px] text-slate-500 mt-0.5" data-i18n>Ориентировъчна стойност, не замества директно измерване.</p>
@@ -863,6 +864,8 @@
                     <div><span id="co2Badge" class="text-[11px] px-2 py-0.5 rounded-full font-semibold"></span></div>
                 </div>
             </div>
+        <p class="text-[11px] text-slate-500 mt-1" data-i18n>CO2 се изчислява от pH и KH. Промяна на KH променя CO2 при същото pH. Измервайте pH и KH заедно.</p>
+        <p id="co2Warn" class="hidden text-[11px] text-amber-300 mt-1" data-i18n>KH е в норма, но при това pH CO2 е висок.</p>
         </section>
 
         <!-- История на параметрите -->
@@ -1822,11 +1825,16 @@
 
         let myFishList = [];
         const DAY_MS = 24 * 60 * 60 * 1000;
-        const APP_VERSION = "3.6.116";
+        const APP_VERSION = "3.6.117";
 
         // История на промените - най-новото най-отгоре. Показва се само откъслекът, който потребителят пропуска.
         // items = български текст, items_en = английски превод (показва се според избрания език).
         const CHANGELOG = [
+            { v: "3.6.117", items: [
+                "Пояснения: под „Параметри на водата“ — легенда за стрелките (промяна спрямо предишния запис, не препоръка). В „Разтворен CO2“ — пояснение за връзката pH и KH и предупреждение, когато KH е в норма, но CO2 е висок. Споделянето на линк на компютър вече показва прозорец с поле за копиране вместо системен диалог. Премахнати са излишни повторни обновления на анализа"
+            ], items_en: [
+                "Notes: under \"Water parameters\" — a legend for the arrows (change from the previous record, not a recommendation). In \"Dissolved CO2\" — a note on how pH and KH are linked, and a warning when KH is in range but CO2 is high. Sharing a link on a computer now shows a window with a copy field instead of a system dialog. Removed repeated analysis refreshes"
+            ] },
             { v: "3.6.116", items: [
                 "Картата „Разтворен CO2“ на тесни телефони отново е с подредбата от преди: стойността и бележката са вдясно, на нивото на заглавието. Бележката се пренася на редове и не се отрязва"
             ], items_en: [
@@ -4100,6 +4108,8 @@ function renderWaterChangeLog() {
         // на карбонатното равновесие, използвана масово за растителни аквариуми.
         function updateCO2Display() {
             const box = document.getElementById('co2Box');
+            const warnInit = document.getElementById('co2Warn');
+            if (warnInit) warnInit.classList.add('hidden');
             if (!box) return;
             const ph = parseFloat(document.getElementById('valPH').innerText);
             const kh = parseFloat(document.getElementById('valKH').innerText);
@@ -4126,6 +4136,8 @@ function renderWaterChangeLog() {
                 badge.textContent = tr('Опасно за рибите');
                 badge.className = 'text-[11px] px-2 py-0.5 rounded-full font-semibold bg-red-900/60 text-red-300';
             }
+            const warnEl = document.getElementById('co2Warn');
+            if (warnEl) warnEl.classList.toggle('hidden', !(co2 > 30 && paramStatus('valKH', kh) === 'ok'));
         }
 
         function syncParamEditBtnLabel() {
@@ -4349,6 +4361,25 @@ function renderWaterChangeLog() {
         }
 
         // ---------- Споделяне на аквариум само за преглед (не се записва у получателя) ----------
+        // Прозорец с линка за копиране (замества prompt(), който блокира страницата)
+        function showShareLink(url) {
+            let ov = document.getElementById('shareLinkModal');
+            if (!ov) {
+                ov = document.createElement('div');
+                ov.id = 'shareLinkModal';
+                ov.className = 'hidden fixed inset-0 bg-black/80 backdrop-blur-sm z-[9999] flex items-center justify-center p-4';
+                ov.innerHTML = '<div class="bg-slate-800 border border-cyan-700 rounded-2xl p-5 max-w-md w-full"><p id="shareLinkLabel" class="text-sm text-slate-200 mb-2"></p><input id="shareLinkInput" type="text" readonly class="w-full bg-slate-900 border border-slate-700 rounded-lg p-2 text-xs text-slate-300"><button type="button" id="shareLinkClose" class="mt-3 w-full bg-cyan-700 hover:bg-cyan-600 text-white text-sm py-2 rounded-lg"></button></div>';
+                document.body.appendChild(ov);
+                document.getElementById('shareLinkClose').onclick = () => ov.classList.add('hidden');
+            }
+            document.getElementById('shareLinkLabel').textContent = tr('Копирай този линк:');
+            document.getElementById('shareLinkClose').textContent = tr('Затвори');
+            const inp = document.getElementById('shareLinkInput');
+            inp.value = url;
+            ov.classList.remove('hidden');
+            inp.focus(); inp.select();
+        }
+
         function shareAquariumView() {
             const t = store.tanks[store.active];
             if (!t) return;
@@ -4371,10 +4402,10 @@ function renderWaterChangeLog() {
             if (navigator.clipboard && navigator.clipboard.writeText) {
                 navigator.clipboard.writeText(url).then(
                     () => showToast(tr('Линкът е копиран! Изпрати го на приятел.')),
-                    () => prompt(tr('Копирай този линк:'), url)
+                    () => showShareLink(url)
                 );
             } else {
-                prompt(tr('Копирай този линк:'), url);
+                showShareLink(url);
             }
         }
 
@@ -5382,6 +5413,9 @@ function renderWaterChangeLog() {
             "Копирано": "Copied",
             "Избери кода и го копирай ръчно.": "Select the code and copy it by hand.",
             "Моите доклади": "My reports",
+            "Стрелката показва промяната спрямо предишния измерен запис. Не е препоръка.": "The arrow shows the change from the previous measurement. It is not a recommendation.",
+            "CO2 се изчислява от pH и KH. Промяна на KH променя CO2 при същото pH. Измервайте pH и KH заедно.": "CO2 is calculated from pH and KH. Changing KH changes CO2 at the same pH. Measure pH and KH together.",
+            "KH е в норма, но при това pH CO2 е висок.": "KH is within range, but CO2 is high at this pH.",
             "Имаш нов отговор на твой доклад": "You have a new reply to your report",
             "Ръководство": "User guide",
             "Съдържание": "Contents",
@@ -7846,9 +7880,10 @@ function renderWaterChangeLog() {
             refreshTankSelect();
             refreshSelects();
             updateMyInhabitants();
-            renderHistoryCharts(); renderInsights();
-            renderMaintenance(); renderInsights();
-            renderWaterChangeLog(); renderInsights();
+            renderHistoryCharts();
+            renderMaintenance();
+            renderWaterChangeLog();
+            renderInsights();
             renderTimeline();
             renderExpenses();
             renderDosing();
@@ -8086,9 +8121,10 @@ function renderWaterChangeLog() {
             changeTheme(currentTheme);
             refreshSelects();
             updateMyInhabitants();
-            renderHistoryCharts(); renderInsights();
-            renderMaintenance(); renderInsights();
-            renderWaterChangeLog(); renderInsights();
+            renderHistoryCharts();
+            renderMaintenance();
+            renderWaterChangeLog();
+            renderInsights();
             renderTimeline();
             renderExpenses();
             renderDosing();

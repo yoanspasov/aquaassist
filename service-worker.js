@@ -83,7 +83,8 @@
 // v92: Системно известие за нов отговор на доклад: натискането отваря приложението (notificationclick).
 // v93: Напомнянията за аквариума се показват през service worker (showNotification), както известията за отговори.
 // v94: Картата „Разтворен CO2“ на тесни телефони: стойността остава вдясно, бележката се пренася на редове.
-const CACHE_NAME = "aquaassistant-cache-v94";
+// v95: Легенда за стрелките, пояснение и предупреждение в картата CO2, прозорец за копиране на линк вместо prompt().
+const CACHE_NAME = "aquaassistant-cache-v95";
 const CORE_ASSETS = [
   "./index.html",
   "./manifest.json",
