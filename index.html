@@ -1825,11 +1825,16 @@
 
         let myFishList = [];
         const DAY_MS = 24 * 60 * 60 * 1000;
-        const APP_VERSION = "3.6.119";
+        const APP_VERSION = "3.6.120";
 
         // История на промените - най-новото най-отгоре. Показва се само откъслекът, който потребителят пропуска.
         // items = български текст, items_en = английски превод (показва се според избрания език).
         const CHANGELOG = [
+            { v: "3.6.120", items: [
+                "„Моите доклади“: отговорът се вижда директно в картата. Статусът показва „Поправено във версия“, когато има версия. Точките и „Нов“ изчезват, когато отговорът е видян на екрана, и се появяват отново при нов отговор"
+            ], items_en: [
+                "My reports: the reply is shown directly on the card. The status shows \"Fixed in version\" when there is a version. The dots and \"New\" disappear once the reply has been seen on screen, and come back when there is a new reply"
+            ] },
             { v: "3.6.119", items: [
                 "Бутонът „Обнови“ в банера за нова версия работи от първото натискане: показва „Обновяване...“ и, ако нещо не стане, „Опитай пак“"
             ], items_en: [
@@ -5423,6 +5428,8 @@ function renderWaterChangeLog() {
             "Копирано": "Copied",
             "Избери кода и го копирай ръчно.": "Select the code and copy it by hand.",
             "Моите доклади": "My reports",
+            "Поправено във версия": "Fixed in version",
+            "Няма да се прави": "Will not be done",
             "Обновяване...": "Updating...",
             "Опитай пак": "Try again",
             "Стрелката показва промяната спрямо предишния измерен запис. Не е препоръка.": "The arrow shows the change from the previous measurement. It is not a recommendation.",
@@ -6962,15 +6969,15 @@ function renderWaterChangeLog() {
         function markReportSeen(code) {
             const s = loadMyReports();
             const r = s.list.find(x => x.code === code);
-            if (r) { r.seenAt = r.replyAt || 0; saveMyReports(s); }
+            if (r && r.replyAt) { r.seenUpdatedAt = r.replyAt; saveMyReports(s); }
         }
         function myReportStatusLabel(r) {
-            if (r.status === 'fixed') return tr('Поправено') + (r.fixedInVersion ? ' (' + r.fixedInVersion + ')' : '');
-            if (r.status === 'wontfix') return tr('Няма да се поправя');
+            if (r.status === 'fixed') return r.fixedInVersion ? tr('Поправено във версия') + ' ' + r.fixedInVersion : tr('Поправено');
+            if (r.status === 'wontfix') return tr('Няма да се прави');
             if (r.status === 'answered') return tr('Има отговор');
             return tr('Изчаква отговор');
         }
-        function isUnseenReply(r) { return !!r.replyAt && r.replyAt > (r.seenAt || 0); }
+        function isUnseenReply(r) { return !!r.replyAt && r.replyAt > Math.max(r.seenUpdatedAt || 0, r.seenAt || 0); }
         function updateReplyDot() {
             const s = loadMyReports();
             const unseen = s.list.some(isUnseenReply);
@@ -7028,9 +7035,11 @@ function renderWaterChangeLog() {
         }
 
         // Списък „Моите доклади“. Текстовете се вписват с textContent (никога като HTML).
+        var myReportsObserver = null;
         function renderMyReports() {
             const box = document.getElementById('myReportsList');
             if (!box) return;
+            if (myReportsObserver) { myReportsObserver.disconnect(); myReportsObserver = null; }
             const s = loadMyReports();
             box.textContent = '';
             if (!s.list.length) {
@@ -7040,7 +7049,9 @@ function renderWaterChangeLog() {
                 box.appendChild(p);
                 return;
             }
+            const toMark = [];
             s.list.forEach(r => {
+                const unseen = isUnseenReply(r);
                 const card = document.createElement('div');
                 card.className = 'rounded-xl border border-slate-700 bg-slate-900/60 p-3 space-y-2';
                 const top = document.createElement('div');
@@ -7061,36 +7072,12 @@ function renderWaterChangeLog() {
                 st.className = 'text-xs font-semibold ' + (r.status === 'pending' ? 'text-slate-400' : 'text-emerald-300');
                 st.textContent = myReportStatusLabel(r);
                 mid.appendChild(st);
-                let newMark = null;
-                if (isUnseenReply(r)) {
-                    newMark = document.createElement('span');
-                    newMark.className = 'text-[10px] font-bold text-cyan-300';
-                    newMark.textContent = tr('Нов');
-                    mid.appendChild(newMark);
-                }
-                const actions = document.createElement('div');
-                actions.className = 'flex items-center gap-3';
-                let replyBox = null;
-                if (r.reply) {
-                    replyBox = document.createElement('div');
-                    replyBox.className = 'hidden text-sm text-slate-200 break-words rounded-lg bg-slate-800 p-2';
-                    replyBox.style.whiteSpace = 'pre-wrap';
-                    replyBox.textContent = r.reply;
-                    const toggle = document.createElement('button');
-                    toggle.type = 'button';
-                    toggle.className = 'text-xs text-cyan-300 underline';
-                    toggle.textContent = tr('Покажи отговора');
-                    toggle.onclick = () => {
-                        const open = replyBox.classList.contains('hidden');
-                        replyBox.classList.toggle('hidden', !open);
-                        toggle.textContent = tr(open ? 'Скрий отговора' : 'Покажи отговора');
-                        if (open) {
-                            markReportSeen(r.code);
-                            if (newMark) newMark.remove();
-                            updateReplyDot();
-                        }
-                    };
-                    actions.appendChild(toggle);
+                let badge = null;
+                if (unseen) {
+                    badge = document.createElement('span');
+                    badge.className = 'text-[10px] font-bold text-cyan-300';
+                    badge.textContent = tr('Нов');
+                    mid.appendChild(badge);
                 }
                 const del = document.createElement('button');
                 del.type = 'button';
@@ -7099,12 +7086,37 @@ function renderWaterChangeLog() {
                 del.onclick = async () => {
                     if (await showAppConfirm(tr('Да изтрия ли този доклад от списъка на това устройство? Самият доклад остава при нас.'), 'warn', 'Изтрий')) deleteMyReport(r.code);
                 };
-                actions.appendChild(del);
-                mid.appendChild(actions);
+                mid.appendChild(del);
                 card.append(top, desc, mid);
-                if (replyBox) card.appendChild(replyBox);
+                if (r.reply) {
+                    const replyBox = document.createElement('div');
+                    replyBox.className = 'text-sm text-slate-200 break-words rounded-lg bg-slate-800 p-2';
+                    replyBox.style.whiteSpace = 'pre-wrap';
+                    replyBox.style.wordBreak = 'break-word';
+                    replyBox.textContent = r.reply;
+                    card.appendChild(replyBox);
+                }
                 box.appendChild(card);
+                if (unseen && r.reply) toMark.push({ card, code: r.code, badge });
             });
+            // Отговорът се счита за прочетен, когато картата реално се вижда на екрана (поне наполовина)
+            if (toMark.length) {
+                const done = (item) => { markReportSeen(item.code); if (item.badge) item.badge.remove(); updateReplyDot(); };
+                if ('IntersectionObserver' in window) {
+                    myReportsObserver = new IntersectionObserver((entries) => {
+                        entries.forEach((en) => {
+                            if (!en.isIntersecting || en.intersectionRatio < 0.5) return;
+                            const item = toMark.find((x) => x.card === en.target);
+                            if (!item) return;
+                            myReportsObserver.unobserve(en.target);
+                            done(item);
+                        });
+                    }, { threshold: [0.5] });
+                    toMark.forEach((item) => myReportsObserver.observe(item.card));
+                } else {
+                    toMark.forEach(done);
+                }
+            }
         }
 
         // Съобщение вътре във формата: винаги видимо (за разлика от toast, който може да е под формата).

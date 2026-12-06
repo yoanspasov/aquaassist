@@ -13,7 +13,7 @@ async function open(browser, notify) {
   const p = await ctx.newPage(); const errs = []; p.on('pageerror', e => errs.push(String(e.message).slice(0, 140)));
   await p.route(/gstatic|googleapis|cdnjs|cloudflareinsights/, r => r.abort());
   await p.goto(BASE);
-  await p.evaluate(([st, n]) => { localStorage.clear(); localStorage.setItem('aquaAssistantState_v2', JSON.stringify(st)); localStorage.setItem('aquaAssistantHasData_v1', '1'); localStorage.setItem('aquaAssistLang', 'bg'); localStorage.setItem('aquaAssistSeenVersion', '3.6.115'); localStorage.setItem('aquaAssistantNotify', n ? '1' : '0'); }, [STATE, notify]);
+  await p.evaluate(([st, n]) => { localStorage.clear(); localStorage.setItem('aquaAssistantState_v2', JSON.stringify(st)); localStorage.setItem('aquaAssistantHasData_v1', '1'); localStorage.setItem('aquaAssistLang', 'bg'); localStorage.setItem('aquaAssistSeenVersion', '3.6.120'); localStorage.setItem('aquaAssistantNotify', n ? '1' : '0'); }, [STATE, notify]);
   await p.reload(); await p.waitForFunction(() => typeof switchTab === 'function'); await p.waitForFunction(() => !document.getElementById('splashScreen'), null, { timeout: 20000 });
   // Имитация: разрешение „granted“, спирам директния конструктор и записвам системните известия
   await p.evaluate(() => {

@@ -37,7 +37,7 @@ const MSG = { bg: 'Въведи брой, по-голям от 0.', en: 'Enter a
       localStorage.setItem('aquaAssistantState_v2', JSON.stringify(st));
       localStorage.setItem('aquaAssistantHasData_v1', '1');
       localStorage.setItem('aquaAssistLang', l);
-      localStorage.setItem('aquaAssistSeenVersion', '3.6.115');
+      localStorage.setItem('aquaAssistSeenVersion', '3.6.120');
     }, [{ schemaVersion: 1, theme: 'ocean', active: 0, tanks: [T] }, lang]);
     await p.reload(); await p.waitForFunction(() => typeof addAnimalToAquarium === 'function'); await p.waitForTimeout(300);
     await p.evaluate(() => switchTab('add')); await p.waitForTimeout(150);

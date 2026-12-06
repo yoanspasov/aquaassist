@@ -16,7 +16,7 @@ const EN = 'Reminders about your aquarium appear only while the app is open and 
     const p = await ctx.newPage(); const errs = []; p.on('pageerror', e => errs.push(String(e.message).slice(0, 140)));
     await p.route(/gstatic|googleapis|cdnjs|cloudflareinsights/, r => r.abort());
     await p.goto(BASE);
-    await p.evaluate((l) => { localStorage.clear(); localStorage.setItem('aquaAssistLang', l); localStorage.setItem('aquaAssistSeenVersion', '3.6.115'); localStorage.setItem('aquaAssistantHasData_v1', '1'); localStorage.setItem('aquaAssistantState_v2', JSON.stringify({ schemaVersion: 1, theme: 'ocean', active: 0, tanks: [{ name: 'T', aqType: 'Общ аквариум (Community)', aqLiters: '100', fish: [], history: [], waterChangeLog: [], maintenanceLog: [], inhabitantLog: [], timeline: [], expenses: [], dosing: [] }] })); }, lang);
+    await p.evaluate((l) => { localStorage.clear(); localStorage.setItem('aquaAssistLang', l); localStorage.setItem('aquaAssistSeenVersion', '3.6.120'); localStorage.setItem('aquaAssistantHasData_v1', '1'); localStorage.setItem('aquaAssistantState_v2', JSON.stringify({ schemaVersion: 1, theme: 'ocean', active: 0, tanks: [{ name: 'T', aqType: 'Общ аквариум (Community)', aqLiters: '100', fish: [], history: [], waterChangeLog: [], maintenanceLog: [], inhabitantLog: [], timeline: [], expenses: [], dosing: [] }] })); }, lang);
     await p.reload(); await p.waitForFunction(() => typeof switchTab === 'function'); await p.waitForFunction(() => !document.getElementById('splashScreen'), null, { timeout: 20000 });
     await p.click('#settingsBtn'); await p.waitForTimeout(250);
     const info = await p.evaluate(() => {

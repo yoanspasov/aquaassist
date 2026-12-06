@@ -25,7 +25,7 @@ async function open(browser, { lang = 'bg', notify = false, perm = false, seed =
   await p.goto(BASE);
   await p.evaluate(([st, l, n, sd]) => {
     localStorage.clear(); localStorage.setItem('aquaAssistantState_v2', JSON.stringify(st)); localStorage.setItem('aquaAssistantHasData_v1', '1');
-    localStorage.setItem('aquaAssistLang', l); localStorage.setItem('aquaAssistSeenVersion', '3.6.115');
+    localStorage.setItem('aquaAssistLang', l); localStorage.setItem('aquaAssistSeenVersion', '3.6.120');
     localStorage.setItem('aquaAssistSyncCode', ''); if (n) localStorage.setItem('aquaAssistantNotify', '1');
     if (sd) localStorage.setItem('aquaassist_my_reports', JSON.stringify(sd));
   }, [STATE, lang, notify, seed]);
@@ -63,7 +63,7 @@ const check1 = (p) => p.evaluate(async () => { window.__resetCheck(); await chec
     await p.evaluate(() => switchTab('more')); await p.waitForTimeout(300);
     check(await p.evaluate(() => window.__toasts.length) === 1, 'при отваряне на „Още“ се показа повторно съобщение');
     // Отваряне на отговора — точките изчезват
-    await p.evaluate(() => { const t = document.querySelector('#myReportsList button'); t.click(); }); await p.waitForTimeout(200);
+    await p.evaluate(() => { document.querySelector('#myReportsList > div').scrollIntoView({ block: 'center' }); }); await p.waitForTimeout(800);
     out.opened = await dots(p);
     check(!out.opened.more && !out.opened.sec, 'точките не изчезнаха след отваряне на отговора');
     // Обновен отговор (нов updatedAt) — отново съобщение

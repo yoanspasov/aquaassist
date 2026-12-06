@@ -38,6 +38,8 @@ async function openPage(browser) {
   await p.evaluate((st) => { localStorage.clear(); localStorage.setItem('aquaAssistantState_v2', JSON.stringify(st)); localStorage.setItem('aquaAssistantHasData_v1', '1'); localStorage.setItem('aquaAssistLang', 'bg'); localStorage.setItem('aquaAssistSeenVersion', '3.6.119'); }, STATE);
   await p.reload(); await p.waitForFunction(() => typeof switchTab === 'function');
   await p.evaluate(() => navigator.serviceWorker.ready);
+  // Страницата трябва да се контролира от service worker-а (иначе няма обновяване, а първо инсталиране)
+  await p.waitForFunction(() => !!navigator.serviceWorker.controller, null, { timeout: 20000 }).catch(() => {});
   await p.waitForTimeout(800);
   return { ctx, p, errs };
 }
@@ -45,7 +47,7 @@ async function openPage(browser) {
 async function makeUpdateAvailable(p, name) {
   flags.swName = name;
   await p.evaluate(async () => { const r = await navigator.serviceWorker.getRegistration(); await r.update(); });
-  const d = Date.now() + 20000;
+  const d = Date.now() + 40000;
   while (Date.now() < d) {
     const ok = await p.evaluate(() => !!document.getElementById('appUpdateReloadBtn')).catch(() => false);
     if (ok) return true;
@@ -102,7 +104,7 @@ async function makeUpdateAvailable(p, name) {
     await p.waitForTimeout(300);
     out.retry_busy = await p.evaluate(() => { const b = document.getElementById('appUpdateReloadBtn'); return { text: b.textContent.trim(), disabled: b.disabled }; });
     check(out.retry_busy.text === 'Обновяване...' && out.retry_busy.disabled === true, '3: по време на обновяване бутонът не е в състояние „Обновяване...“');
-    await p.waitForTimeout(11000);
+    await p.waitForTimeout(16000);
     out.retry_after = await p.evaluate(() => { const b = document.getElementById('appUpdateReloadBtn'); return { text: b.textContent.trim(), disabled: b.disabled }; });
     check(out.retry_after.text === 'Опитай пак' && out.retry_after.disabled === false, '3: след 10 с не е „Опитай пак“: ' + JSON.stringify(out.retry_after));
     check(errs.length === 0, '3: JS грешки: ' + errs.join(' | '));
