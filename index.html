@@ -1825,11 +1825,16 @@
 
         let myFishList = [];
         const DAY_MS = 24 * 60 * 60 * 1000;
-        const APP_VERSION = "3.6.120";
+        const APP_VERSION = "3.6.121";
 
         // История на промените - най-новото най-отгоре. Показва се само откъслекът, който потребителят пропуска.
         // items = български текст, items_en = английски превод (показва се според избрания език).
         const CHANGELOG = [
+            { v: "3.6.121", items: [
+                "Изключените напомняния в „Графици и напомняния“ остават изключени след затваряне и отваряне на приложението, след презареждане и при импорт или синхронизация"
+            ], items_en: [
+                "Reminders switched off in \"Schedules and reminders\" stay off after closing and reopening the app, after a reload, and after an import or sync"
+            ] },
             { v: "3.6.120", items: [
                 "„Моите доклади“: отговорът се вижда директно в картата. Статусът показва „Поправено във версия“, когато има версия. Точките и „Нов“ изчезват, когато отговорът е видян на екрана, и се появяват отново при нов отговор"
             ], items_en: [
@@ -6167,6 +6172,8 @@ function renderWaterChangeLog() {
             const t = newTank(typeof r.name === "string" && r.name ? r.name.slice(0, 40) : name);
             ["aqType", "aqShape", "aqLiters", "aqLength", "aqWidth", "aqHeight", "temp", "ph", "nh3", "no2", "no3", "gh", "kh", "cl2"].forEach(k => { if (r[k] !== undefined && r[k] !== null && r[k] !== "") t[k] = String(r[k]); });
             ["taskFilter", "taskPlants", "taskGlass", "taskFertilize"].forEach(k => { if (typeof r[k] === "boolean") t[k] = r[k]; });
+            // Изключени напомняния (по желание поле): само познати идентификатори; стари данни без полето остават включени
+            if (Array.isArray(r.remindersOff)) t.remindersOff = r.remindersOff.filter(id => ["taskFilter", "taskPlants", "taskGlass", "taskFertilize", "waterChange"].includes(id)).slice(0, 10);
             if (typeof r.waterDue === "number") t.waterDue = r.waterDue;
             if (r.waterChangedToday) t.waterChangedToday = r.waterChangedToday;
             // Снимката живее само в локалната IndexedDB на устройството (не се синхронизира) —

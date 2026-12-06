@@ -25,7 +25,7 @@ async function open(browser, { lang = 'bg', notify = false, perm = false, seed =
   await p.goto(BASE);
   await p.evaluate(([st, l, n, sd]) => {
     localStorage.clear(); localStorage.setItem('aquaAssistantState_v2', JSON.stringify(st)); localStorage.setItem('aquaAssistantHasData_v1', '1');
-    localStorage.setItem('aquaAssistLang', l); localStorage.setItem('aquaAssistSeenVersion', '3.6.120');
+    localStorage.setItem('aquaAssistLang', l); localStorage.setItem('aquaAssistSeenVersion', '3.6.121');
     localStorage.setItem('aquaAssistSyncCode', ''); if (n) localStorage.setItem('aquaAssistantNotify', '1');
     if (sd) localStorage.setItem('aquaassist_my_reports', JSON.stringify(sd));
   }, [STATE, lang, notify, seed]);
@@ -67,7 +67,7 @@ const check1 = (p) => p.evaluate(async () => { window.__resetCheck(); await chec
     out.opened = await dots(p);
     check(!out.opened.more && !out.opened.sec, 'точките не изчезнаха след отваряне на отговора');
     // Обновен отговор (нов updatedAt) — отново съобщение
-    await setReply(p, { status: 'fixed', text: 'Поправено е.', fixedInVersion: '3.6.120', ms: 2000 });
+    await setReply(p, { status: 'fixed', text: 'Поправено е.', fixedInVersion: '3.6.121', ms: 2000 });
     await check1(p);
     out.updated = { toasts: await p.evaluate(() => window.__toasts.length), rec: await rec(p) };
     check(out.updated.toasts === 2 && out.updated.rec.notifiedAt === 2000, 'обновен отговор не е съобщен');

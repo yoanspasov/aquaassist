@@ -17,7 +17,7 @@ const STATE = { schemaVersion: 1, theme: 'ocean', active: 0, tanks: [{ name: 'Т
     const guideReqs = []; p.on('request', r => { if (/guide\.js/.test(r.url())) guideReqs.push(r.url()); });
     await p.route(/gstatic|googleapis|cdnjs|cloudflareinsights/, r => r.abort());
     await p.goto(BASE);
-    await p.evaluate((st) => { localStorage.clear(); localStorage.setItem('aquaAssistantState_v2', JSON.stringify(st)); localStorage.setItem('aquaAssistantHasData_v1', '1'); localStorage.setItem('aquaAssistLang', 'bg'); localStorage.setItem('aquaAssistSeenVersion', '3.6.120'); }, STATE);
+    await p.evaluate((st) => { localStorage.clear(); localStorage.setItem('aquaAssistantState_v2', JSON.stringify(st)); localStorage.setItem('aquaAssistantHasData_v1', '1'); localStorage.setItem('aquaAssistLang', 'bg'); localStorage.setItem('aquaAssistSeenVersion', '3.6.121'); }, STATE);
     await p.reload(); await p.waitForFunction(() => typeof switchTab === 'function'); await p.waitForFunction(() => !document.getElementById('splashScreen'), null, { timeout: 20000 });
     const key = `${w}`;
     out[key + '_before_open'] = { guideLoaded: await p.evaluate(() => !!window.GUIDE), requested: guideReqs.length };
@@ -48,7 +48,7 @@ const STATE = { schemaVersion: 1, theme: 'ocean', active: 0, tanks: [{ name: 'Т
     const p = await ctx.newPage(); const errs = []; p.on('pageerror', e => errs.push(String(e.message).slice(0, 140)));
     await p.route(/gstatic|googleapis|cdnjs|cloudflareinsights/, r => r.abort());
     await p.goto(BASE);
-    await p.evaluate((st) => { localStorage.clear(); localStorage.setItem('aquaAssistantState_v2', JSON.stringify(st)); localStorage.setItem('aquaAssistantHasData_v1', '1'); localStorage.setItem('aquaAssistLang', 'bg'); localStorage.setItem('aquaAssistSeenVersion', '3.6.120'); }, STATE);
+    await p.evaluate((st) => { localStorage.clear(); localStorage.setItem('aquaAssistantState_v2', JSON.stringify(st)); localStorage.setItem('aquaAssistantHasData_v1', '1'); localStorage.setItem('aquaAssistLang', 'bg'); localStorage.setItem('aquaAssistSeenVersion', '3.6.121'); }, STATE);
     await p.reload(); await p.waitForFunction(() => typeof switchTab === 'function'); await p.waitForFunction(() => !document.getElementById('splashScreen'), null, { timeout: 20000 });
     await p.evaluate(() => openGuide()); await p.waitForFunction(() => document.querySelectorAll('#guideToc button').length > 0, null, { timeout: 8000 });
     const n = await p.evaluate(() => document.querySelectorAll('#guideToc button').length);

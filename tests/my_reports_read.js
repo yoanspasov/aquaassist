@@ -21,7 +21,7 @@ async function open(browser, { lang = 'bg', w = 412, sd = seed(), mobile = true 
   const p = await ctx.newPage(); const errs = []; p.on('pageerror', e => errs.push(String(e.message).slice(0, 140)));
   await p.route(/gstatic|googleapis|cdnjs|cloudflareinsights/, r => r.abort());
   await p.goto(BASE);
-  await p.evaluate(([st, l, d]) => { localStorage.clear(); localStorage.setItem('aquaAssistantState_v2', JSON.stringify(st)); localStorage.setItem('aquaAssistantHasData_v1', '1'); localStorage.setItem('aquaAssistLang', l); localStorage.setItem('aquaAssistSeenVersion', '3.6.120'); localStorage.setItem('aquaassist_my_reports', JSON.stringify(d)); }, [STATE, lang, sd]);
+  await p.evaluate(([st, l, d]) => { localStorage.clear(); localStorage.setItem('aquaAssistantState_v2', JSON.stringify(st)); localStorage.setItem('aquaAssistantHasData_v1', '1'); localStorage.setItem('aquaAssistLang', l); localStorage.setItem('aquaAssistSeenVersion', '3.6.121'); localStorage.setItem('aquaassist_my_reports', JSON.stringify(d)); }, [STATE, lang, sd]);
   await p.reload(); await p.waitForFunction(() => typeof switchTab === 'function'); await p.waitForFunction(() => !document.getElementById('splashScreen'), null, { timeout: 20000 });
   await p.evaluate(() => { fbReady = true; });
   return { ctx, p, errs };
