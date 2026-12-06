@@ -84,7 +84,8 @@
 // v93: Напомнянията за аквариума се показват през service worker (showNotification), както известията за отговори.
 // v94: Картата „Разтворен CO2“ на тесни телефони: стойността остава вдясно, бележката се пренася на редове.
 // v95: Легенда за стрелките, пояснение и предупреждение в картата CO2, прозорец за копиране на линк вместо prompt().
-const CACHE_NAME = "aquaassistant-cache-v95";
+// v96: Етап Б2 — без кеш и без мрежа страницата не остава празна: след 10 с се показва съобщение с „Опитай пак“.
+const CACHE_NAME = "aquaassistant-cache-v96";
 const CORE_ASSETS = [
   "./index.html",
   "./manifest.json",
@@ -152,6 +153,18 @@ self.addEventListener("activate", (event) => {
 
 // Стратегия: network-first за HTML (винаги най-новата версия при връзка),
 // cache-first за всичко останало (шрифтове, CDN скриптове, икони) — за бързо офлайн зареждане.
+// Етап Б2: ако няма кеширана страница и мрежата не отговаря, след 10 секунди се показва
+// съобщение с бутон „Опитай пак“ — вместо празен екран. Страницата е вградена (без външни ресурси).
+const OFFLINE_AFTER_MS = 10000;
+function offlinePage() {
+  const html = '<!doctype html><html lang="bg"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>AquaAssist</title></head>' +
+    '<body style="margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;background:#020617;color:#e2e8f0;font-family:system-ui,sans-serif;text-align:center;padding:16px">' +
+    '<div><p style="font-size:18px;font-weight:600;margin:0 0 8px">Няма връзка с приложението</p>' +
+    '<p style="font-size:14px;color:#94a3b8;margin:0 0 16px">Провери интернет връзката и опитай пак.<br>No connection. Check your internet and try again.</p>' +
+    '<button onclick="location.reload()" style="background:#0e7490;color:#fff;border:0;border-radius:8px;padding:10px 18px;font-size:14px">Опитай пак / Try again</button></div></body></html>';
+  return new Response(html, { status: 200, headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store" } });
+}
+
 self.addEventListener("fetch", (event) => {
   const req = event.request;
   if (req.method !== "GET") return;
@@ -173,6 +186,8 @@ self.addEventListener("fetch", (event) => {
     const NAV_TIMEOUT_MS = 3000;
     const TIMED_OUT = {};
     const timeout = new Promise((resolve) => setTimeout(() => resolve(TIMED_OUT), NAV_TIMEOUT_MS));
+    // След 10 секунди (от началото на навигацията) — резервната страница, ако няма кеш и мрежата не отговаря
+    const giveUp = new Promise((resolve) => setTimeout(() => resolve(), OFFLINE_AFTER_MS));
     event.respondWith(
       Promise.race([network, timeout])
         .then((result) => {
@@ -182,9 +197,9 @@ self.addEventListener("fetch", (event) => {
           fetch(req.url, { cache: "no-cache" }).then((res) => {
             if (res.ok) caches.open(CACHE_NAME).then((cache) => cache.put(req.url, res)).catch(() => {});
           }).catch(() => {});
-          return caches.match(req).then((r) => r || caches.match("./index.html")).then((r) => r || network);
+          return caches.match(req).then((r) => r || caches.match("./index.html")).then((r) => r || Promise.race([network, giveUp.then(() => offlinePage())]).catch(() => offlinePage()));
         })
-        .catch(() => caches.match(req).then((r) => r || caches.match("./index.html")))
+        .catch(() => caches.match(req).then((r) => r || caches.match("./index.html")).then((r) => r || offlinePage()))
     );
     return;
   }
