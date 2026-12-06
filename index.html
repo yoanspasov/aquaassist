@@ -1825,11 +1825,16 @@
 
         let myFishList = [];
         const DAY_MS = 24 * 60 * 60 * 1000;
-        const APP_VERSION = "3.6.118";
+        const APP_VERSION = "3.6.119";
 
         // История на промените - най-новото най-отгоре. Показва се само откъслекът, който потребителят пропуска.
         // items = български текст, items_en = английски превод (показва се според избрания език).
         const CHANGELOG = [
+            { v: "3.6.119", items: [
+                "Бутонът „Обнови“ в банера за нова версия работи от първото натискане: показва „Обновяване...“ и, ако нещо не стане, „Опитай пак“"
+            ], items_en: [
+                "The \"Update\" button in the new-version banner works on the first tap: it shows \"Updating...\" and, if nothing happens, \"Try again\""
+            ] },
             { v: "3.6.118", items: [
                 "По-малко празно чакане при слаба връзка: ако страницата не може да се зареди, след 10 секунди се показва съобщение с бутон „Опитай пак“, вместо празен екран"
             ], items_en: [
@@ -5418,6 +5423,8 @@ function renderWaterChangeLog() {
             "Копирано": "Copied",
             "Избери кода и го копирай ръчно.": "Select the code and copy it by hand.",
             "Моите доклади": "My reports",
+            "Обновяване...": "Updating...",
+            "Опитай пак": "Try again",
             "Стрелката показва промяната спрямо предишния измерен запис. Не е препоръка.": "The arrow shows the change from the previous measurement. It is not a recommendation.",
             "CO2 се изчислява от pH и KH. Промяна на KH променя CO2 при същото pH. Измервайте pH и KH заедно.": "CO2 is calculated from pH and KH. Changing KH changes CO2 at the same pH. Measure pH and KH together.",
             "KH е в норма, но при това pH CO2 е висок.": "KH is within range, but CO2 is high at this pH.",
@@ -8169,6 +8176,9 @@ function renderWaterChangeLog() {
 
         // Банерът се прерисува при смяна на езика (текстовете се взимат през tr() при всяко показване)
         var appUpdateReg = null;
+        // Състояние на бутона „Обнови“: normal | busy („Обновяване...“) | retry („Опитай пак“)
+        var appUpdateState = 'normal';
+        var appUpdating = false;
         function showAppUpdateBanner(reg) {
             appUpdateReg = reg;
             renderAppUpdateBanner();
@@ -8185,11 +8195,44 @@ function renderWaterChangeLog() {
                 document.body.appendChild(el);
             }
             el.innerHTML = `<span><i class="fa-solid fa-circle-up mr-1.5"></i>${tr('Налична е нова версия на приложението.')}</span>
-                <button id="appUpdateReloadBtn" class="bg-white text-cyan-700 font-semibold px-3 py-1.5 rounded-lg shrink-0">${tr('Обнови')}</button>`;
-            const reg = appUpdateReg;
-            document.getElementById("appUpdateReloadBtn").onclick = () => {
-                if (reg.waiting) reg.waiting.postMessage({ type: "SKIP_WAITING" });
+                <button id="appUpdateReloadBtn" class="bg-white text-cyan-700 font-semibold px-3 py-1.5 rounded-lg shrink-0">${tr(appUpdateState === 'busy' ? 'Обновяване...' : (appUpdateState === 'retry' ? 'Опитай пак' : 'Обнови'))}</button>`;
+            const btn = document.getElementById("appUpdateReloadBtn");
+            btn.disabled = appUpdateState === 'busy';
+            btn.onclick = () => {
+                if (appUpdateState !== 'busy' && appUpdateReg) applyAppUpdate(appUpdateReg);
             };
+        }
+
+        // Обновяване: чака до 10 с worker-ът да е в „waiting“ (ако още се инсталира или няма такъв — проверява),
+        // после изпраща SKIP_WAITING. Презареждането идва от controllerchange (веднъж).
+        // Ако нищо не стане, бутонът отново е активен с „Опитай пак“.
+        function applyAppUpdate(reg) {
+            if (appUpdating) return;
+            appUpdating = true;
+            appUpdateState = 'busy';
+            renderAppUpdateBanner();
+            let tries = 0;
+            let sent = false;
+            const giveUp = () => {
+                appUpdating = false;
+                appUpdateState = 'retry';
+                renderAppUpdateBanner();
+            };
+            const tick = () => {
+                if (reg.waiting) {
+                    if (!sent) {
+                        sent = true;
+                        reg.waiting.postMessage({ type: "SKIP_WAITING" });
+                        setTimeout(giveUp, 8000);
+                    }
+                    return;
+                }
+                if (tries === 0) reg.update().catch(() => {});
+                tries++;
+                if (tries > 33) return giveUp();
+                setTimeout(tick, 300);
+            };
+            tick();
         }
 
         // iOS (Safari и др.) никога не праща beforeinstallprompt — няма автоматичен бутон за инсталиране.
